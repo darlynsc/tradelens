@@ -1,5 +1,11 @@
-const CACHE = 'tradelens-v4';
+// TradeLens SW · Fase 3: caché v5, red primero con copia renovada, y rutas privadas nunca interceptadas.
+const CACHE = 'tradelens-v5';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+// Datos del servidor y rutas privadas: JAMÁS se interceptan ni se guardan (hoy viven en otro origen y el SW ya los ignora;
+// esto lo mantiene así aunque algún día compartan origen con la web).
+const PRIVATE = /(^|\/)(data|events|sync|journal|journal-config|images|annotations|capture|auth|push|swing|status)(\/|$)/;
+const HASHED = /\.[0-9a-f]{10}\.(css|js)$/;               // recursos con hash en el nombre: inmutables → primero caché
+const STATIC = /(\/|\.(html|css|js|json|png|ico|svg|woff2?))$/i;
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
   self.skipWaiting();
@@ -8,11 +14,18 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
+const keep = (req, res) => { if(res && res.ok && res.type === 'basic') { const c = res.clone(); caches.open(CACHE).then(ch => ch.put(req, c)).catch(() => {}); } return res; };
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // Datos en vivo del servidor: nunca cachear
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  if (e.request.method !== 'GET' || url.origin !== location.origin || PRIVATE.test(url.pathname)) return;
+  if (HASHED.test(url.pathname)) {                         // el nombre cambia con el contenido: la copia en caché nunca está obsoleta
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).then(res => keep(e.request, res))));
+    return;
+  }
+  // Resto: red primero (siempre la versión nueva); si no hay red, la última copia buena. La copia se renueva en cada respuesta correcta.
+  e.respondWith(fetch(e.request).then(res => STATIC.test(url.pathname) ? keep(e.request, res) : res)
+    .catch(() => caches.match(e.request).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : r))));
 });
 
 // Presentación uniforme: título = evento (el nombre de la app ya lo muestra el sistema), cuerpo limpio y sin emojis sueltos.

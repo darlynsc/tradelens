@@ -10,9 +10,50 @@
 <link rel="apple-touch-icon" href="icon-192.png"/>
 <meta name="apple-mobile-web-app-title" content="TradeLens"/>
 <title>TradeLens — MT5 Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin/>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&text=%25&display=swap" rel="stylesheet"/>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet"/>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* TL-F3 · Carga diferida de Chart.js. tlOnChart(fn): ejecuta fn en cuanto Chart exista (en orden, una sola vez cada una). Los plugins y
+   defaults se registran ahí; los gráficos se pintan desde renderCharts() solo cuando Chart.js está disponible. Si el CDN principal falla
+   se intenta uno alternativo; si también falla se avisa con un aviso discreto (el resto del dashboard sigue funcionando). */
+(function(w){
+  var q=[], tried=0, ALT=['https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js'];
+  function run(f){ try{ f(); }catch(e){ try{ console.warn('TradeLens: init Chart.js', e&&e.message); }catch(_){} } }
+  function flush(){ var f; while((f=q.shift())) run(f); }
+  w.tlOnChart=function(fn){ if(w.Chart) run(fn); else q.push(fn); };
+  w.tlChartLoaded=function(){ if(w.Chart) flush(); else w.tlChartFail(); };
+  w.tlChartFail=function(){
+    if(w.Chart) return;
+    if(tried<ALT.length){ var s=document.createElement('script'); s.src=ALT[tried++]; s.onload=w.tlChartLoaded; s.onerror=w.tlChartFail; document.head.appendChild(s); return; }
+    try{ console.error('TradeLens: no se pudo cargar Chart.js (CDN principal y alterno).'); }catch(_){}
+    var show=function(){ if(document.getElementById('tlChartErr')) return; var d=document.createElement('div'); d.id='tlChartErr'; d.setAttribute('role','alert');
+      d.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:100000;max-width:92vw;padding:10px 14px;border-radius:10px;background:#1a0b10;color:#ffd7de;border:1px solid #ff3355;font:13px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;';
+      d.textContent='No se pudieron cargar los gráficos (Chart.js). El resto de TradeLens sigue disponible. ';
+      var b=document.createElement('button'); b.type='button'; b.textContent='Reintentar'; b.style.cssText='min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #ff3355;background:transparent;color:inherit;cursor:pointer;';
+      b.onclick=function(){ location.reload(); }; d.appendChild(b); document.body.appendChild(d); };
+    if(document.body) show(); else document.addEventListener('DOMContentLoaded',show);
+  };
+})(window);
+</script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" onload="tlChartLoaded()" onerror="tlChartFail()"></script>
+<script>
+/* Arranque rápido: (1) si el token guardado ya venció, se borra ANTES de pintar y se va directo al login;
+   (2) si hay sesión válida, se "despierta" el servidor de inmediato, en paralelo con la carga de la página. */
+(function(){
+  try{
+    var t=localStorage.getItem('tl_token'), u=localStorage.getItem('tl_url');
+    if(!t) return;
+    var p=t.split('.'); if(p.length>=2){
+      try{ var j=JSON.parse(atob(p[1].replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((p[1].length+3)%4)));
+        if(j&&j.exp&&j.exp*1000<Date.now()){ localStorage.removeItem('tl_token'); return; } }catch(_){}
+    }
+    if(u&&window.fetch) fetch(u.replace(/\/$/,'')+'/',{mode:'no-cors',cache:'no-store',keepalive:true}).catch(function(){});
+  }catch(_){}
+})();
+</script>
 <style>
 @font-face{font-family:'ZeroPlain';font-weight:400;font-style:normal;src:url(data:font/woff;base64,d09GRk9UVE8AAAKIAAkAAAAAAqQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAACAAAAAH0AAACAq8YLjk9TLzIAAAFAAAAAMQAAAGBFdETsY21hcAAAAcgAAAArAAAANAAMAINoZWFkAAAA4AAAADYAAAA2L474VmhoZWEAAAEYAAAAHwAAACQFeAHMaG10eAAAAoAAAAAGAAAABgKQAABtYXhwAAABOAAAAAYAAAAGAAJQAG5hbWUAAAF0AAAAUgAAAGaea5oDcG9zdAAAAfQAAAAMAAAAIAADAAAAAQAAAAEAAFg/dgtfDzz1AAMD6AAAAADnD9peAAAAAOcP2l4AOf/6Ah8CwAAAAAMAAgAAAAAAAHicY2BkYGBW+G/BwMAUwWDBYMUkx8DIgAoYAT3LAkoAAABQAAACAAB4nGNgZopgnMDAysDCQBgwInPs7e3tGRgYDBgMmBX+WzAwML9g1EFTr8DAAADCSwTnAAAAeJwthzEKwCAQwHKtUFxK6RP6iL5DHN0cDhFEQfD/RWmGkACGF2Ei2OXJxoFlR4xFuLn+3jh5gvbmSszVaxoldgJKp+EoRDIVj5IY6/sHoYINnAAAeJwlx0ENACAMALHCJgEBSMC/CxSNZHzuUkwEljD6aSNl+1T91m17UTIGjAB4nGNgZsALAAB9AAR4nGNkYGFkYGRk5IpKLcoPyEnMzAPxhH9IMx1p/bH5ZwjrEf7u7yJCxwXRFDEwMAgyMDEystj/eMP34833A62i3/Uffxf9Xva9xPC7+G/d37qGv8V/l/wue/Jb9Lue/A0WtaCP312+Ox/59OHDEdXfLr9dglTV5PkA3hAz5AAAAAJYAAAAOAAA) format('woff');unicode-range:U+0030;}
 @font-face{font-family:'ZeroPlain';font-weight:500;font-style:normal;src:url(data:font/woff;base64,d09GRk9UVE8AAAKIAAkAAAAAAqQAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAABDRkYgAAACAAAAAH0AAACArdMGjU9TLzIAAAFAAAAAMQAAAGBFdETsY21hcAAAAcgAAAArAAAANAAMAINoZWFkAAAA4AAAADYAAAA2L474VmhoZWEAAAEYAAAAHwAAACQFeAHBaG10eAAAAoAAAAAGAAAABgKFAABtYXhwAAABOAAAAAYAAAAGAAJQAG5hbWUAAAF0AAAAUgAAAGaea5oDcG9zdAAAAfQAAAAMAAAAIAADAAAAAQAAAAEAAFQ7gCNfDzz1AAMD6AAAAADnD9peAAAAAOcP2l4ALv/6AioCwAAAAAMAAgAAAAAAAHicY2BkYGBW+G/BwMAUwaDLoM+kycDIgAoYATy4Aj8AAABQAAACAAB4nGNgZopgnMDAysDCQBgwInPs7e3tGRgYDBgMmBX+WzAwML9g1EFTr8DAAADCSwTnAAAAeJwthzEKwCAQwHKtUFxK6RP6iL5DHN0cDhFEQfD/RWmGkACGF2Ei2OXJxoFlR4xFuLn+3jh5gvbmSszVaxoldgJKp+EoRDIVj5IY6/sHoYINnAAAeJwlx0ENACAMALHCJgEBSMC/CxSNZHzuUkwEljD6aSNl+1T91m17UTIGjAB4nGNgZsALAAB9AAR4nGNkYGFkYGRk5IpKLcoPyEnMzAPxhH9IM+1s/bHvZwjrEf7u7yJCxwXRFDEwMAgyMDEystj/eMP34833A62i301ffBf7Xvq9RPe7+G+T3ya6v8V/l/wue/Fb9Lup/FMW7dA3322+2xx88/r1Aa3fNr9twrS05fkA4YQz7QAAAAJYAAAALQAA) format('woff');unicode-range:U+0030;}
@@ -2962,6 +3003,172 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
 .pxc[data-tight="2"] .pxc-st .v{font-size:13px;}
 .pxc[data-tight="2"] .pxc-st .s{display:none;}
 </style>
+<style id="tl-f4-css">
+/* ═════════════════════════════════════════════════════════════════════════════
+   TL-F4 · Modernización visual (solo CSS, aditiva, reversible: borrar este bloque la deshace).
+   No toca JS, datos, cálculos ni estructura. Mismas paletas cian/verde/rojo/morado en ambos temas.
+   ═════════════════════════════════════════════════════════════════════════════ */
+:root{
+  /* Escala de radios: 3 niveles en lugar de valores sueltos */
+  --f4-r-sm:8px;--f4-r-md:12px;--f4-r-lg:16px;
+  /* Escala tipográfica (px): etiqueta · apoyo · cuerpo · cifra */
+  --f4-fs-label:10.5px;--f4-fs-sub:11px;--f4-fs-body:12.5px;
+  /* Elevación */
+  --f4-sh-1:0 1px 0 rgba(255,255,255,.04) inset,0 6px 18px -12px rgba(0,0,0,.7);
+  --f4-sh-2:0 1px 0 rgba(255,255,255,.05) inset,0 18px 40px -18px rgba(0,0,0,.85);
+  --f4-hover-row:rgba(0,229,255,.05);
+  --f4-pos-txt:var(--green);--f4-neg-txt:var(--red);--f4-warn-txt:var(--warn);
+  --f4-t-fast:.16s;--f4-t-state:.2s;
+}
+body.light{
+  --f4-sh-1:0 1px 2px rgba(10,40,80,.06),0 8px 22px -16px rgba(10,40,80,.24);
+  --f4-sh-2:0 2px 4px rgba(10,40,80,.06),0 22px 44px -22px rgba(10,40,80,.34);
+  --f4-hover-row:rgba(0,119,170,.06);
+  /* Verde/rojo/ámbar de TEXTO con contraste AA sobre blanco (los colores de gráficos no cambian) */
+  --f4-pos-txt:#00774a;--f4-neg-txt:#b8102f;--f4-warn-txt:#925400;
+}
+
+/* 1 · Tarjetas y paneles: un mismo lenguaje (radio, borde, sombra) */
+.chart-box,.cal-wrap,.sym-card,.coach-card,.roi-wrap,.acc-bar,.kpi{border-radius:var(--f4-r-md);box-shadow:var(--f4-sh-1);}
+.risk-wrap,.wd-wrap{border-radius:var(--f4-r-lg);box-shadow:var(--f4-sh-1);}
+.kpi::before{border-radius:var(--f4-r-md) var(--f4-r-md) 0 0;}
+.jmodal{border-radius:var(--f4-r-lg);box-shadow:var(--f4-sh-2);}
+body.light .chart-box,body.light .cal-wrap,body.light .sym-card,body.light .coach-card,body.light .risk-wrap,
+body.light .wd-wrap,body.light .roi-wrap,body.light .acc-bar,body.light .kpi{box-shadow:var(--f4-sh-1);}
+body.light .jmodal{box-shadow:var(--f4-sh-2);}
+.chart-box,.cal-wrap,.sym-card,.roi-wrap{border-color:var(--b1);}
+
+/* 2 · KPIs: la cifra manda; la etiqueta y el apoyo acompañan, legibles pero secundarios */
+.kpi-val{font-family:var(--font-mono);font-weight:600;font-size:clamp(24px,1.2vw + 19px,30px);letter-spacing:-.025em;line-height:1.05;
+  font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;overflow-wrap:anywhere;}
+.kpi-label{font-family:var(--font-head);font-size:var(--f4-fs-label);font-weight:500;letter-spacing:.9px;line-height:1.3;margin-bottom:10px;}
+.kpi-sub{font-size:var(--f4-fs-sub);line-height:1.45;margin-top:7px;}
+.kpi-val.pos{color:var(--f4-pos-txt);}
+.kpi-val.neg{color:var(--f4-neg-txt);}
+.kpi-val.warn{color:var(--f4-warn-txt);}
+@media(max-width:600px){
+  .kpi{padding:16px 14px 14px;}
+  .kpi-val{font-size:clamp(22px,6.4vw,26px);}
+  .kpi-label{font-size:10px;letter-spacing:.7px;}
+}
+
+/* 3 · Jerarquía tipográfica: títulos Clash Display · interfaz y cifras ZeroPlain/Plex · sin textos de 8–9 px en lo principal */
+.chart-title,.sym-card-title,.sec-label,.sg-title{font-family:var(--font-head);}
+.chart-title,.sym-card-title{font-size:11.5px;letter-spacing:1.3px;}
+.sec-label{font-size:12px;letter-spacing:1.8px;}
+.sym-item .sym-pnl{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.acc-item .av,.sb-val{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.acc-item .al,.sb-lbl{font-size:var(--f4-fs-label);}
+
+/* 4 · Tablas y datos técnicos: alineación numérica, cabeceras claras, hover discreto */
+.wd-table{font-size:var(--f4-fs-body);}
+.wd-table th{font-family:var(--font-head);font-size:var(--f4-fs-label);letter-spacing:.9px;padding:9px 10px;border-bottom:1px solid var(--b2);}
+.wd-table td{padding:10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--b1);}
+.wd-table td:not(:first-child){font-family:var(--font-mono);}
+.wd-table tbody tr{transition:background-color var(--f4-t-fast);}
+.wd-table tbody tr:hover td{background:var(--f4-hover-row);}
+.wd-table tbody tr:last-child td{border-bottom:0;}
+.wd-tablewrap{scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+
+/* 5 · Controles: estados explícitos (normal · hover · activo · deshabilitado · foco) */
+button,[role="button"],select,input,textarea{transition:background-color var(--f4-t-state),border-color var(--f4-t-state),color var(--f4-t-state),box-shadow var(--f4-t-state),opacity var(--f4-t-state);}
+button:not(:disabled):active,[role="button"]:active{opacity:.86;}
+button:disabled,[aria-disabled="true"]{opacity:.45;cursor:not-allowed;}
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--cyan);outline-offset:2px;border-radius:var(--f4-r-sm);}
+:where(input,select,textarea):focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,229,255,.14);}
+body.light :where(input,select,textarea):focus{box-shadow:0 0 0 3px rgba(0,119,170,.18);}
+
+/* 6 · Navegación: chip activo más claro (el scroll-spy y el comportamiento no cambian) */
+.tl-chip{border-color:var(--b1);}
+.tl-chip.on{font-weight:600;box-shadow:0 0 0 1px rgba(0,229,255,.25) inset;}
+body.light .tl-chip.on{background:rgba(0,119,170,.1);box-shadow:0 0 0 1px rgba(0,119,170,.28) inset;}
+
+/* 7 · Tema claro: fondo de página con profundidad y bordes con más contraste (no es el oscuro invertido) */
+body.light{--b1:#cddbe8;--b2:#b3c7da;}
+body.light .wd-table th{color:#2c4a68;}
+body.light .kpi-label,body.light .kpi-sub{color:#34556f;}
+body.light .tl-chip{background:var(--s1);}
+body.light .jmodal{border-color:var(--b2);}
+</style>
+<style id="tl-f5-css">
+/* ═════════════════════════════════════════════════════════════════════════════
+   TL-F5 · Movimiento coherente, accesible y móvil. Capa aditiva (borrar el bloque la deshace).
+   Duraciones: hover 150 ms · estados 200 ms · entradas 240–280 ms · modales 220 ms.
+   ═════════════════════════════════════════════════════════════════════════════ */
+:root{--f5-hover:.15s;--f5-state:.2s;--f5-enter:.26s;--f5-modal:.22s;}
+
+/* 1 · Entradas más cortas (solo cambia la duración; las keyframes son las mismas: opacity/transform) */
+.jmodal-overlay.open .jmodal,.jmodal-overlay.open .sum-modal{animation-duration:var(--f5-modal);}
+#acctOverlay.open .jmodal{animation-duration:var(--f5-modal);}
+#acctBody>*{animation-duration:var(--f5-enter);}
+.ac-msg.pop,#msgBox.error-msg,#msgBox.success-msg,.lg-adv[open] .lg-adv-body,.cc-anim .cc-bar,.cc-anim .cc-tier-h{animation-duration:var(--f5-enter);}
+.cc-anim .cc{animation-duration:var(--f5-enter);animation-delay:min(calc(var(--i) * 30ms),240ms);}
+#tlToastStack .wd-toast.show,#tlToastStack .risk-toast.show{animation-duration:var(--f5-enter);}
+.jmodal-overlay.open .jmodal,.jmodal-overlay.open #jmodalBox{animation-duration:var(--f5-modal);}
+.tl-draw{animation-duration:.4s;}
+
+/* 2 · Estados claros y respuesta táctil (transform/opacity: no recalculan el diseño) */
+:where(.btn,.lg-btn,.rw-seg button,.rw-last,.cal-nav-btn,.wd-btn,.tl-chip,.theme-toggle){transition:transform .12s var(--ease,ease),background-color var(--f5-state),border-color var(--f5-state),color var(--f5-state),opacity var(--f5-state);}
+:where(.btn,.lg-btn,.rw-seg button,.rw-last,.cal-nav-btn,.wd-btn,.tl-chip):not(:disabled):active{transform:scale(.97);}
+[aria-busy="true"],.is-busy{cursor:progress;}
+.is-busy{opacity:.8;}
+/* En pantallas táctiles el «hover» se queda pegado tras tocar: sin elevación al pasar el dedo */
+@media(hover:none){
+  .kpi:hover,.coach-card:hover{transform:none;}
+  .chart-box:hover,.cal-wrap:hover,.sym-card:hover,.roi-wrap:hover{border-color:var(--b1);}
+}
+
+/* 3 · Movimiento reducido: sin decoración animada; los estados (carga/éxito/error) siguen visibles sin movimiento */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto !important;}
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;animation-delay:0s !important;
+    transition-duration:.01ms !important;transition-delay:0s !important;scroll-behavior:auto !important;}
+  .live-dot,.sum-dot,.ac-dot,.dd-alert-icon .tl-i{animation:none !important;opacity:1;}
+  .dd-alert,.risk-level.active .rl-dot::after,.risk-level .tl-ring{animation:none !important;}
+  .tl-draw{clip-path:none;}
+  .tl-skel .sk{animation:none !important;}
+  /* Cargando sin movimiento: el botón ocupado se rellena en tono fijo y el spinner queda como arco estático */
+  .lg-primary.is-busy::after{animation:none !important;left:0;width:100%;opacity:.22;}
+  .lg-spin{animation:none !important;}
+}
+
+/* 4 · Pestaña oculta: se pausan las animaciones decorativas (la recepción de datos no se toca) */
+html.tl-hidden *,html.tl-hidden *::before,html.tl-hidden *::after{animation-play-state:paused !important;}
+
+/* 5 · Móvil: sin scroll horizontal accidental, zonas táctiles cómodas, sin saltos al cargar */
+html,body{max-width:100%;}
+img,canvas,svg,video{max-width:100%;}
+@media(max-width:600px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}      /* minmax(0,…): una cifra larga no ensancha la columna */
+  .kpi-grid .kpi{min-width:0;min-height:88px;}                    /* altura mínima: la tarjeta no «crece» al llegar los datos */
+  .chart-box,.cal-wrap,.sym-card,.roi-wrap,.coach-card,.risk-wrap,.wd-wrap{min-width:0;}
+  .wd-tablewrap,.cc-bar{overscroll-behavior-x:contain;}
+}
+@media(pointer:coarse){
+  :where(.btn,.lg-btn){min-height:44px;}
+  :where(input:not([type=checkbox]):not([type=radio]),select){min-height:44px;font-size:16px;}   /* 16 px evita el zoom automático de iOS al enfocar */
+}
+/* Texto visible mientras carga la fuente (menos salto de diseño) */
+.kpi-val,.kpi-label{font-synthesis:none;}
+</style>
+<style>
+/* ── CALENDARIO MÓVIL: Lun–Vie siempre centrados; Sáb/Dom solo existen si hay actividad y se ven con la barrita ── */
+.cal-sb{display:none;}
+@media(max-width:600px){
+  .cal-scroll{overflow:hidden;padding:8px 0;margin:-8px 0;}
+  .cal-track{--cal-gap:4px;--cal-n:5;width:calc((100% - 4 * var(--cal-gap)) / 5 * var(--cal-n) + (var(--cal-n) - 1) * var(--cal-gap));}
+  .cal-track .cal-days-hdr,.cal-track .cal-grid{grid-template-columns:repeat(var(--cal-n),minmax(0,1fr)) !important;width:100%;max-width:none;margin-left:0;margin-right:0;}
+  .cal-track .cal-days-hdr span:first-child,.cal-track .cal-days-hdr span:last-child{font-size:10px !important;}
+  .cal-sb.on{display:flex;align-items:stretch;height:17.6px;margin:10px 0 0;border:1px solid var(--b2);border-radius:6px;background:var(--s2);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none;}
+}
+.cal-sb-arrow{flex:none;width:30px;border:0;background:var(--s2);color:var(--muted);font-size:9px;line-height:1;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center;}
+.cal-sb-arrow:first-child{border-right:1px solid var(--b2);}
+.cal-sb-arrow:last-child{border-left:1px solid var(--b2);}
+.cal-sb-arrow:active{background:var(--b2);color:rgba(255,255,255,.85);}
+.cal-sb-track{flex:1;position:relative;cursor:pointer;touch-action:none;}
+.cal-sb-thumb{position:absolute;top:1px;bottom:1px;left:0;min-width:28px;border-radius:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);cursor:grab;touch-action:none;box-sizing:border-box;}
+.cal-sb-thumb.drag{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -3030,7 +3237,7 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
 </div>
 
 <!-- ACCOUNT MODAL -->
-<div class="jmodal-overlay" id="tlConfirm">
+<div class="jmodal-overlay" id="tlConfirm" role="dialog" aria-modal="true" aria-label="Confirmación">
   <div class="jmodal" role="dialog" aria-modal="true" aria-labelledby="tlcTitle">
     <div class="jmodal-date" id="tlcTitle">—</div>
     <div class="tlc-text" id="tlcText"></div>
@@ -3040,7 +3247,7 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
     </div>
   </div>
 </div>
-<div class="jmodal-overlay" id="acctOverlay">
+<div class="jmodal-overlay" id="acctOverlay" role="dialog" aria-modal="true" aria-label="Cuenta">
   <div class="jmodal" role="dialog" aria-modal="true" aria-labelledby="acctTitle">
     <button class="jmodal-close" aria-label="Cerrar" onclick="closeAccount()"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
     <div class="jmodal-date" id="acctTitle"><span class="ac-tile"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span>Mi cuenta</span></div>
@@ -3178,10 +3385,13 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
       </div>
     </div>
     <div class="sumbar sb-many sumbar-top" id="calConsistency"></div>
-    <div class="cal-days-hdr">
+    <div class="cal-scroll" id="calScroll"><div class="cal-track" id="calTrack">
+    <div class="cal-days-hdr" id="calDaysHdr">
       <span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span>
     </div>
     <div class="cal-grid" id="calGrid"></div>
+    </div></div>
+    <div class="cal-sb" id="calSb" role="scrollbar" aria-label="Ver sábado y domingo"><button type="button" class="cal-sb-arrow" data-d="-1" aria-label="Izquierda">◀</button><div class="cal-sb-track"><div class="cal-sb-thumb"></div></div><button type="button" class="cal-sb-arrow" data-d="1" aria-label="Derecha">▶</button></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px;"><button class="jbtn-summary sm-btn" onclick="openAiSummary('month')"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg><span>Resumen del Mes con IA</span></button></div>
   </div>
 
@@ -3299,7 +3509,7 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
       <div class="risk-inputs">
         <div class="risk-input-group">
           <label>Depósito Inicial</label>
-          <div class="risk-field" onclick="this.querySelector('input').focus()"><span class="sym" id="riskCur">$</span><input type="text" inputmode="decimal" autocomplete="off" id="riskDeposit" value="1000" oninput="renderRiskScaling();"/></div>
+          <div class="risk-field" onclick="this.querySelector('input').focus()"><span class="sym" id="riskCur">$</span><input type="text" inputmode="decimal" autocomplete="off" id="riskDeposit" aria-label="Depósito inicial" value="1000" oninput="renderRiskScaling();"/></div>
           <label class="risk-auto"><input type="checkbox" id="riskDepAuto" checked/> <span id="riskDepLbl">Auto</span></label>
           <div class="risk-auto-note" id="riskDepNote"></div>
         </div>
@@ -3362,11 +3572,11 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
       <div class="wd-controls">
         <div class="wd-field">
           <label>% de retiro por escalón</label>
-          <input type="number" id="wdPct" min="5" max="90" step="1" value="40"/>
+          <input type="number" id="wdPct" aria-label="Porcentaje de retiro" min="5" max="90" step="1" value="40"/>
         </div>
         <div class="wd-field">
           <label>Retiros cuentan desde</label>
-          <select id="wdStart"></select>
+          <select id="wdStart" aria-label="Nivel de inicio"></select>
         </div>
       </div>
       <div class="wd-rule">El retiro de cada nivel se habilita cuando el balance supera el objetivo del nivel más el monto del retiro. Así, al retirar, la cuenta queda justo en el objetivo y no retrocede de nivel. Solo cuenta el balance realizado (operaciones cerradas).</div>
@@ -3411,7 +3621,7 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
   </div>
 
   <!-- JOURNAL MODAL -->
-  <div class="jmodal-overlay" id="jmodalOverlay">
+  <div class="jmodal-overlay" id="jmodalOverlay" role="dialog" aria-modal="true" aria-label="Journal">
     <div class="jmodal" id="jmodalBox">
       <button class="jmodal-close" onclick="closeJournal()">✕</button>
       <div class="jeyebrow">Journal de trading</div>
@@ -3454,7 +3664,7 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
   </div>
 
   <!-- MONTHLY SUMMARY MODAL -->
-  <div class="jmodal-overlay" id="sumOverlay">
+  <div class="jmodal-overlay" id="sumOverlay" role="dialog" aria-modal="true" aria-label="Resumen">
     <div class="sum-modal">
       <button class="jmodal-close" aria-label="Cerrar" onclick="document.getElementById('sumOverlay').classList.remove('open')"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
       <div class="sm-head">
@@ -3468,7 +3678,7 @@ body.light{--cyan:#006d96;--green:#007542;--warn:#8f5a00;}
     </div>
   </div>
 
-  <div class="jimg-viewer" id="jimgViewer">
+  <div class="jimg-viewer" id="jimgViewer" role="dialog" aria-modal="true" aria-label="Visor de imagen">
     <button class="jimg-edit-btn" id="jimgEditBtn" type="button" title="Dibujar / anotar" aria-label="Anotar" style="display:none"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
     <button class="jimg-viewer-x" id="jimgViewerX" type="button" title="Cerrar" aria-label="Cerrar">✕</button>
     <div class="jimg-stage" id="jimgStage"><img id="jimgViewerImg" alt="captura" draggable="false"/><svg id="jimgSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750"></svg></div>
@@ -3571,12 +3781,12 @@ let localWS       = null;
 let localWSActive = false;
 const LOCAL_WS_URL   = 'ws://127.0.0.1:8766';
 const LOCAL_PING_URL = 'http://127.0.0.1:8765/ping';
-const LOCAL_PROBE_TIMEOUT = 2500; // ms antes de caer a la nube
+const LOCAL_PROBE_TIMEOUT = 900; // ms antes de caer a la nube
 
 async function probeLocalServer() {
   try {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 2000);
+    const timer = setTimeout(() => ctrl.abort(), 800);
     const r = await fetch(LOCAL_PING_URL, { signal: ctrl.signal });
     clearTimeout(timer);
     return r.ok;
@@ -3613,7 +3823,7 @@ function connectLocalWS(onFirstData) {
           ls.textContent=`Última actualización de datos: ${rcv.toLocaleTimeString()} · recibida del servidor local`;
           ls.title='Hora en que este navegador recibió el último envío de la EA por el servidor local. No es precio/equity en tiempo real.';
           document.getElementById('footerSync').textContent=rcv.toLocaleString(); }
-        renderAll(data);
+        _tlApply(data, {});
         if(onFirstData) { onFirstData(); onFirstData = null; }
       } catch(_){}
     };
@@ -3653,24 +3863,8 @@ function updateConnectionBadge(mode, active) {
 }
 
 // ── AUTO-DETECT AL CARGAR ──────────────────────────────────────────────────────
-window.addEventListener('DOMContentLoaded', async () => {
-  showMsg('Buscando EA local…', '');
-
-  const serverAlive = await probeLocalServer();
-
-  if(serverAlive) {
-    const connected = await connectLocalWS(() => {});
-    if(connected) {
-      localWSActive = true;
-      updateConnectionBadge('ws', true);
-      showMsg('', '');
-      if(loadSession()) syncJournal(); // el journal sigue sincronizándose con la nube
-      return;
-    }
-  }
-
-  // No hay servidor local — ir a la nube
-  showMsg('', '');
+window.addEventListener('DOMContentLoaded', () => {
+  // Todo va por la nube: sin sondeo de servidor local. Con sesión guardada se conecta de una vez; sin sesión se queda el login.
   if(loadSession()) {
     updateConnectionBadge('cloud', true);
     fetchAndRender(true);
@@ -3742,6 +3936,7 @@ async function setupUser() {
 function sessionExpired() {
   try { localStorage.removeItem('tl_token'); } catch(_){}
   serverToken = '';
+  _tlReset();
   if(sseSource){ sseSource.close(); sseSource=null; }
   document.getElementById('dashboard').classList.remove('on');
   document.getElementById('connectPanel').style.display=''; lgReset();
@@ -3867,7 +4062,7 @@ function loadSession() {
 function clearSession() {
   try { localStorage.removeItem('tl_url'); localStorage.removeItem('tl_token'); } catch(_){}
   serverURL=''; serverToken=''; lastDealCount=-1;
-  clearTimeout(pollTimer);
+  _tlReset();
   if(sseSource){ sseSource.close(); sseSource=null; }
   if(localWS){ localWS.close(); localWS=null; localWSActive=false; }
   updateConnectionBadge('', false);
@@ -3889,58 +4084,178 @@ function connectServer() {
   fetchAndRender(true);
 }
 
-let _swingSig = '';
-async function fetchAndRender(force) {
-  try {
+// ── CANAL DE DATOS (Fase 1) ────────────────────────────────────────────────────
+// Un único camino para aplicar snapshots de /data (nube por SSE, conexión inicial, reconexión y WebSocket local):
+//  · los eventos SSE casi simultáneos se agrupan en UNA lectura (ventana corta, sin demora perceptible);
+//  · nunca hay dos lecturas a la vez; si llega un evento durante una lectura se hace otra al terminar (no se pierde ninguno);
+//  · cada snapshot se compara con el último dibujado, sección por sección; si nada de lo que consume el frontend cambió
+//    no se vuelve a ejecutar renderAll; si solo cambiaron campos de cuenta que el frontend no consume (equity, margen…) se
+//    aplica la misma actualización parcial que el heartbeat; cualquier otro cambio dibuja todo (comportamiento de siempre).
+// No toca ninguna fórmula: solo decide CUÁNDO llamar a renderAll.
+const TL_COALESCE_MS = 60;
+const TL_RETRY_MS = [2000, 5000];   // reintentos acotados si la lectura disparada por un evento falla
+const _tlNet = { epoch:0, seq:0, applied:0, srvTime:null, parts:null, timer:null, retryT:null, inflight:false, pending:false, tries:0, hbBal:null,
+  stats:{ fetches:0, full:0, light:0, skipped:0, coalesced:0, stale:0, retries:0 } };
+window.__tlStats = _tlNet.stats;       // diagnóstico: contadores de actualización (no interviene en la lógica)
+// Campos de account que el frontend NO lee (solo se guardan en _lastAcc; el hero y los módulos usan balance/currency/number/broker/leverage).
+const _TL_ACC_LIGHT = ['equity','margin','free_margin','floating_pnl','margin_level'];
+
+// Representación de lo que el frontend consume de un snapshot. Por defecto se incluye TODO (también claves desconocidas):
+// un campo nuevo o volátil solo provoca un redibujado (como antes), nunca datos antiguos. Se excluye únicamente lo que
+// se comprobó que no se lee: posiciones → solo sus ids; excursions/price_exc → solo de posiciones ya cerradas
+// (buildSessions descarta las abiertas antes de leerlas); swing.time.serverUtc/snapshotAge (serverUtc solo alimenta _srvSkew,
+// que se refleja en la sesión "de hoy"; snapshotAge se calcula pero no se pinta); timestamp/server_time (solo entran por su offset derivado).
+function _tlParts(data){
+  const J = JSON.stringify, acc = data.account || {}, demo = !!data._demo;
+  const openSet = new Set((data.positions||[]).flatMap(p=>[String(p.ticket),...(p.position_id!=null?[String(p.position_id)]:[])]));
+  const closedOnly = o => { if(!o || typeof o!=='object') return o; const r = {}; for(const k of Object.keys(o)) if(!openSet.has(k)) r[k] = o[k]; return r; };
+  let sw = data.swing;
+  if(sw && sw.time && typeof sw.time==='object'){ const tm = Object.assign({}, sw.time); delete tm.serverUtc; delete tm.snapshotAge; sw = Object.assign({}, sw, { time:tm }); }
+  let bOff = null;   // misma derivación que renderAll (_brokerOffsetMs)
+  if(data.timestamp && !demo){ const ref = data.server_time ? Date.parse(data.server_time) : Date.now(); bOff = isFinite(ref) ? Math.round((data.timestamp*1000 - ref)/900000)*900000 : null; }
+  const skew = (data.swing && data.swing.time && typeof data.swing.time.serverUtc==='number' && !demo) ? Math.round(data.swing.time.serverUtc - Date.now()/1000) : 0;
+  const light = {}, accS = {};
+  Object.keys(acc).forEach(k => { (_TL_ACC_LIGHT.indexOf(k) >= 0 ? light : accS)[k] = acc[k]; });
+  const known = ['account','deals','positions','excursions','price_exc','swing','campaigns','cashflows','session','timestamp','server_time','deals_truncated','deals_sent','history_deals_total','_demo'];
+  const rest = {}; Object.keys(data).forEach(k => { if(known.indexOf(k) < 0) rest[k] = data[k]; });
+  return {
+    deals: J((data.deals||[]).filter(d=>d.entry!=='BALANCE')),
+    pos: J(Array.from(openSet).sort()),
+    exc: J(closedOnly(data.excursions)), pxe: J(closedOnly(data.price_exc)),
+    swing: J(sw), camp: J(data.campaigns), cash: J(data.cashflows),
+    env: J([demo, bOff, nySessionUtc(Math.floor(Date.now()/1000)+skew), data.session && data.session.broker_offset, data.deals_truncated, data.deals_sent, data.history_deals_total]),
+    acc: J(accS), rest: J(rest), accLight: J(light)
+  };
+}
+
+// Aplica un snapshot. Devuelve 'full' | 'light' | 'none' | 'stale'.
+function _tlApply(data, o){
+  o = o || {};
+  if(o.seq != null){ if(o.seq < _tlNet.applied){ _tlNet.stats.stale++; return 'stale'; } _tlNet.applied = o.seq; }  // una respuesta más antigua nunca pisa a una más nueva
+  let parts = null; try{ parts = _tlParts(data); }catch(_){}                                              // ante cualquier duda: dibujar todo
+  const prev = _tlNet.parts;
+  _tlNet.srvTime = data.server_time || null;   // server_time = instante del último /sync de la EA (el evento 'init' trae el mismo valor en 'timestamp')
+  let mode = 'full';
+  if(parts && prev && !o.force){
+    const ch = Object.keys(parts).filter(k => parts[k] !== prev[k]);
+    mode = !ch.length ? 'none' : (ch.every(k=>k==='accLight') ? 'light' : 'full');
+  }
+  if(mode === 'full'){
+    _tlNet.parts = null;            // si renderAll falla, el siguiente snapshot vuelve a dibujar todo
+    renderAll(data);
+    _tlNet.parts = parts; _tlNet.stats.full++;
+  } else {
+    _lastData = data;
+    _dataAgeSec = data.server_time ? Math.max(0,Math.round((Date.now()-Date.parse(data.server_time))/1000)) : null;
+    _tlNet.parts = parts;
+    if(mode === 'light'){ Object.assign(_lastAcc, data.account||{}); renderAccBar(_lastAcc,_lastTrades,_isDemo); checkDailyDrawdown(); _tlNet.stats.light++; }   // igual que el heartbeat
+    else _tlNet.stats.skipped++;
+  }
+  return mode;
+}
+
+// Cancela todo lo pendiente (cierre de sesión, sesión vencida): ninguna respuesta tardía puede dibujar tras desconectar.
+function _tlReset(){
+  _tlNet.epoch++; _tlNet.parts = null; _tlNet.inflight = false; _tlNet.pending = false; _tlNet.tries = 0; _tlNet.hbBal = null;
+  clearTimeout(_tlNet.timer); _tlNet.timer = null; clearTimeout(_tlNet.retryT); _tlNet.retryT = null; clearTimeout(pollTimer); pollTimer = null;
+}
+
+// Evento SSE que exige datos nuevos → una lectura agrupada.
+function _tlRequestRefresh(){
+  if(!serverToken) return;
+  clearTimeout(_tlNet.retryT); _tlNet.retryT = null; _tlNet.tries = 0;
+  if(_tlNet.inflight){ _tlNet.pending = true; _tlNet.stats.coalesced++; return; }   // lectura en curso: puede no incluir este evento → otra al terminar
+  if(_tlNet.timer){ _tlNet.stats.coalesced++; return; }                          // ya hay una lectura programada que lo incluirá
+  _tlNet.timer = setTimeout(_tlRunRefresh, TL_COALESCE_MS);
+}
+async function _tlRunRefresh(){
+  _tlNet.timer = null;
+  if(_tlNet.inflight || !serverToken) return;
+  _tlNet.inflight = true; _tlNet.pending = false;
+  const epoch = _tlNet.epoch, seq = ++_tlNet.seq;
+  let failed = false;
+  try{
     const r = await fetch(`${serverURL}/data?token=${encodeURIComponent(serverToken)}`);
+    _tlNet.stats.fetches++;
+    if(epoch !== _tlNet.epoch) return;
+    if(r.status === 401){ sessionExpired(); return; }
+    if(!r.ok) throw new Error('http '+r.status);
+    const data = await r.json();
+    if(epoch !== _tlNet.epoch) return;
+    setSyncLabel(data);
+    _tlApply(data, { seq });
+    _tlNet.tries = 0;
+  }catch(_){ failed = true; }
+  finally{
+    if(epoch === _tlNet.epoch){
+      _tlNet.inflight = false;
+      if(_tlNet.pending){ _tlNet.pending = false; _tlRunRefresh(); }             // llegó otro evento durante la lectura: snapshot más reciente
+      else if(failed && _tlNet.tries < TL_RETRY_MS.length){ _tlNet.stats.retries++; _tlNet.retryT = setTimeout(()=>{ _tlNet.retryT = null; _tlRunRefresh(); }, TL_RETRY_MS[_tlNet.tries++]); }
+    }
+  }
+}
+
+async function fetchAndRender(force) {
+  const epoch = _tlNet.epoch, seq = ++_tlNet.seq;
+  try {
+    const _ac = new AbortController(), _acT = setTimeout(() => _ac.abort(), 50000);   // servidor dormido: máximo 50 s y luego aviso claro
+    let r; try { r = await fetch(`${serverURL}/data?token=${encodeURIComponent(serverToken)}`, { signal: _ac.signal }); } finally { clearTimeout(_acT); }
+    if(epoch !== _tlNet.epoch) return;
     setCloudState(r.status>=500?'offline':'connected'); // el servidor respondió (aunque aún no haya datos de la EA)
     if(r.status===401) { sessionExpired(); return; }
     if(r.status===404) { showMsg('Aún no hay datos en la nube. Conecta la EA a MT5 al menos una vez.', 'error'); return; }
     if(!r.ok) throw new Error(`Error ${r.status}`);
     const data = await r.json();
-    const deals = (data.deals||[]).filter(d=>d.entry!=='BALANCE');
-    const newCount = deals.length;
-    // Un ciclo SWING puede cambiar sin deals nuevos (snapshot de inicio de sesión: la posición sigue abierta y el bloque se extiende un día).
-    // La firma ignora el flotante para no redibujar todo el panel en cada envío periódico.
-    const swSig = data.swing ? JSON.stringify((data.swing.cycles||[]).map(c=>[c.id,c.state,c.lastDay,c.counts&&c.counts.total,c.counts&&c.counts.closed,c.realized&&c.realized.net,c.lastKnownOpen,c.crossing&&c.crossing.basis])) + JSON.stringify([data.swing.time&&data.swing.time.nowDay,data.swing.time&&data.swing.time.stale,(data.swing.pending||[]).length]) : '';
-    if(force || newCount !== lastDealCount || swSig !== _swingSig) {
-      lastDealCount = newCount; _swingSig = swSig;
-      showMsg('','');
-      saveSession();
-      document.getElementById('connectPanel').style.display='none';
-      setSyncLabel(data);
-      renderAll(data);
-    }
+    if(epoch !== _tlNet.epoch) return;
+    lastDealCount = (data.deals||[]).filter(d=>d.entry!=='BALANCE').length;
+    showMsg('','');
+    saveSession();
+    document.getElementById('connectPanel').style.display='none';
+    setSyncLabel(data);
+    // force (conexión / reconexión tras error de SSE) dibuja siempre; sin force solo si cambió algo de lo que consume el frontend
+    _tlApply(data, { force: !!force, seq });
     if(force) { startSSE(); syncJournal(); }
   } catch(e) {
+    if(epoch !== _tlNet.epoch) return;
     setCloudState('offline');
     showMsg('No se pudo conectar: '+e.message,'error');
   }
 }
 
 function startSSE() {
-  if(sseSource){ sseSource.close(); sseSource=null; }
-  sseSource = new EventSource(`${serverURL}/events?token=${encodeURIComponent(serverToken)}`);
-  sseSource.onopen = () => setCloudState('connected');
-  sseSource.onmessage = (e) => {
+  clearTimeout(pollTimer); pollTimer = null;                 // sin temporizadores de reconexión acumulados
+  if(sseSource){ try{ sseSource.onmessage = sseSource.onerror = sseSource.onopen = null; }catch(_){} sseSource.close(); sseSource = null; }
+  const es = new EventSource(`${serverURL}/events?token=${encodeURIComponent(serverToken)}`);
+  sseSource = es;
+  es.onopen = () => { if(es === sseSource) setCloudState('connected'); };
+  es.onmessage = (e) => {
+    if(es !== sseSource) return;                             // una conexión sustituida nunca actúa
     try {
       const msg = JSON.parse(e.data);
-      if(msg.reason === 'init') return; // estado inicial, no re-renderizar
-      if(msg.reason === 'heartbeat'){ if(msg.account){ Object.assign(_lastAcc,msg.account); _dataAgeSec=0; renderAccBar(_lastAcc,_lastTrades,_isDemo); checkDailyDrawdown(); } return; }
-      // Actualizar SIEMPRE que llegue un evento del EA (cierre, apertura, balance, deal)
+      if(msg.reason === 'init'){                             // estado inicial: solo se lee si el servidor recibió un /sync posterior al snapshot dibujado
+        if(msg.timestamp && msg.timestamp !== _tlNet.srvTime) _tlRequestRefresh();
+        return;
+      }
+      if(msg.reason === 'heartbeat'){
+        if(msg.account){
+          Object.assign(_lastAcc,msg.account); _dataAgeSec=0; renderAccBar(_lastAcc,_lastTrades,_isDemo); checkDailyDrawdown();
+          // Si el heartbeat trae un balance distinto del que alimenta KPIs y métricas, hay que releer (una vez por valor)
+          const nb = Number(msg.account.balance);
+          if(msg.account.balance != null && isFinite(nb) && Math.abs(nb-(Number(_lastBalance)||0)) >= 0.005 && _tlNet.hbBal !== nb){ _tlNet.hbBal = nb; _tlRequestRefresh(); }
+        }
+        return;
+      }
+      // Actualizar SIEMPRE que llegue un evento del EA (cierre, apertura, balance, deal): lectura agrupada del snapshot más reciente
       if(msg.deals_count !== undefined) lastDealCount = msg.deals_count;
-      fetch(`${serverURL}/data?token=${encodeURIComponent(serverToken)}`)
-        .then(r=>{ if(r.status===401){ sessionExpired(); throw new Error('401'); } return r.json(); })
-        .then(data=>{
-          setSyncLabel(data);
-          renderAll(data);
-        }).catch(_=>{});
+      _tlRequestRefresh();
     } catch(_){}
   };
-  sseSource.addEventListener('journal', () => syncJournal());
-  sseSource.onerror = () => {
+  es.addEventListener('journal', () => { if(es === sseSource) syncJournal(); });
+  es.onerror = () => {
+    if(es !== sseSource) return;
     setCloudState('offline');
-    sseSource.close(); sseSource=null;
+    es.close(); sseSource = null;
+    clearTimeout(pollTimer);
     pollTimer = setTimeout(()=>fetchAndRender(true), 15000);
   };
 }
@@ -3958,6 +4273,7 @@ function loadDemo() {
   RW.fresh=true;
   const data = generateDemo(); data._demo = true;
   lastDealCount = (data.deals||[]).filter(d=>d.entry!=='BALANCE').length;
+  _tlNet.parts = null;   // el demo no cuenta como estado dibujado: el siguiente snapshot real debe dibujar siempre
   document.getElementById('connectPanel').style.display='none';
   document.getElementById('lastSync').textContent=`Demo · ${new Date().toLocaleTimeString()}`;
   document.getElementById('footerSync').textContent=new Date().toLocaleTimeString();
@@ -5045,7 +5361,7 @@ function renderSymbols(m) {
 }
 
 // ── CHARTS ─────────────────────────────────────────────────────────────────────
-try{
+tlOnChart(function(){ try{
   // Tooltips futuristas (solo estilo): vidrio oscuro, borde cian, tipografía del sitio. Los colores se leen al dibujar → siguen al tema claro/oscuro.
   const _tl=()=>document.body.classList.contains('light');
   Object.assign(Chart.defaults.plugins.tooltip,{cornerRadius:12,padding:{top:11,bottom:11,left:15,right:15},boxPadding:5,caretSize:6,caretPadding:9,
@@ -5066,7 +5382,7 @@ try{
       c.strokeStyle=_tl()?'#0077aa':'#00e5ff'; c.lineWidth=1.8; c.lineCap='round'; c.shadowColor=c.strokeStyle; c.shadowBlur=6;
       c.beginPath(); c.moveTo(x0+1,y0+L+1); c.lineTo(x0+1,y0+1); c.lineTo(x0+L+1,y0+1);
       c.moveTo(x1-1,y1-L-1); c.lineTo(x1-1,y1-1); c.lineTo(x1-L-1,y1-1); c.stroke(); c.restore(); }});
-}catch(e){}
+}catch(e){} });
 
 // Barras con degradado: nacen tenues en el 0 y terminan al 100 % del color en la punta (verde: cian→verde · rojo: púrpura→rojo).
 const tlBarGrad=(ctx)=>{
@@ -5156,7 +5472,72 @@ const chartTip = ({chart, tooltip}) => {
 };
 // Fecha corta para tooltips: "26 oct" (con año solo si no es el actual).
 const tipDate = d => { const [y, m, dd] = String(d).split('-').map(Number); if(!y) return d; return dd + ' ' + ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m - 1] + (y !== new Date().getFullYear() ? ' ' + y : ''); };
-function dc(id){ if(charts[id]){ if(charts[id].$tipEl) charts[id].$tipEl.remove(); try{ if(charts[id].$ro) charts[id].$ro.disconnect(); }catch(_){} charts[id].destroy();delete charts[id];} }
+// ── MEMO DE GRÁFICOS (Fase 2) ─────────────────────────────────────────────────────────────────────────────
+// 'parts' lista TODAS las entradas de las que depende un gráfico (datos, tema, ancho de ventana). Si coinciden con las de la última
+// construcción y la instancia sigue viva y conectada, no se hace NADA (misma instancia, mismos plugins, tooltips, cursores,
+// guardián de tamaño y estado de la leyenda). Si algo cambió: Eq/DD/P&L por día/Mensual se ACTUALIZAN IN-PLACE con tlChartUpsert()
+// (labels + datasets + opciones sobre la misma instancia); solo el anillo Win/Loss (animación y leyenda propias) sigue reconstruyéndose.
+// Cualquier duda (clave no calculable, instancia ausente, sesión nueva) → se reconstruye.
+const _tlCK = {};
+function _tlChartKeep(id, parts){
+  let key = null; try{ key = JSON.stringify([document.body.classList.contains('light'), window.innerWidth, parts]); }catch(_){}
+  const ch = charts[id], alive = !!(ch && ch.canvas && ch.canvas.isConnected);
+  const same = key !== null && alive && _tlCK[id] === key && !RW.fresh;
+  _tlCK[id] = key;
+  _tlNet.stats[same ? 'chartsKept' : 'chartsRender'] = (_tlNet.stats[same ? 'chartsKept' : 'chartsRender'] || 0) + 1;
+  return same;
+}
+function dc(id){ if(charts[id]){ if(charts[id].$tipEl) charts[id].$tipEl.remove(); try{ if(charts[id].$ro) charts[id].$ro.disconnect(); }catch(_){} try{ if(charts[id].$io) charts[id].$io.disconnect(); }catch(_){} charts[id].destroy();delete charts[id];} }
+
+// ── ACTUALIZACIÓN IN-PLACE DE GRÁFICOS (Fase 2 · §5.1–5.3, 5.6, 5.7) ─────────────────────────────────────────
+// Los constructores de cada gráfico siguen generando la configuración completa (type, data, options, plugins) igual que antes;
+// la diferencia es que, si la instancia existente es compatible, se le aplican labels, datasets y opciones (colores del tema,
+// tooltips, escalas, aspecto) en lugar de destruirla y crear otra. Se RECONSTRUYE (dc + new Chart) cuando la reutilización no es
+// segura: otro canvas, otro tipo, distinto nº de datasets, distintos plugins/eventos, o cruce de punto de corte responsive
+// (≤600 / ≤900 px: cambian aspectRatio/maintainAspectRatio, que Chart.js fija al crear) y ante cualquier error al actualizar.
+// Los plugins conservan sus closures originales, por eso los que dependen de datos/tema leen estado vivo (_TLL / funciones en dibujo).
+const _TLL = {};   // estado vivo por gráfico, leído por los plugins (day, monthly)
+const _tlEqLine = () => document.body.classList.contains('light') ? '#00e5ff' : 'rgba(255,255,255,0.8)';
+function _tlChartSig(cfg){
+  const w = window.innerWidth;
+  return [cfg.type, (cfg.data.datasets || []).length, (cfg.plugins || []).map(p => p.id).join(','),
+    ((cfg.options && cfg.options.events) || []).join(','), (cfg.options && cfg.options.responsive) ? 1 : 0, w <= 600 ? 1 : 0, w <= 900 ? 1 : 0].join('|');
+}
+// Si el canvas no tiene caja de layout (display:none, <details> cerrado…) se actualizan datos y opciones (el estado queda al día)
+// pero NO se dibuja; al volver a ser visible, un IntersectionObserver ejecuta el redibujado pendiente con el tamaño correcto.
+function tlChartFlush(ch){
+  if(!ch || !ch.canvas || !ch.$tlDirty || !ch.canvas.isConnected || ch.canvas.getClientRects().length === 0) return;
+  ch.$tlDirty = false;
+  try{ ch.resize(); ch.update('none'); tlChartFix(ch); }catch(_){}
+}
+function tlChartUpsert(id, canvas, cfg){
+  const sig = _tlChartSig(cfg), old = charts[id], st = _tlNet.stats;
+  const dsKeys = cfg.data.datasets.map(d => Object.keys(d));
+  if(old && canvas && old.canvas === canvas && canvas.isConnected && old.$tlSig === sig && old.data.datasets.length === cfg.data.datasets.length){
+    try{
+      old.data.labels = cfg.data.labels;
+      cfg.data.datasets.forEach((nd, i) => { const od = old.data.datasets[i]; ((old.$tlDsKeys || [])[i] || []).forEach(k => { if(!(k in nd)) delete od[k]; }); Object.assign(od, nd); });
+      old.$tlDsKeys = dsKeys;
+      old.options = cfg.options;
+      if(old.tooltip && old.tooltip.getActiveElements && old.tooltip.getActiveElements().length){ old.setActiveElements([]); old.tooltip.setActiveElements([], {x:0, y:0}); }
+      if(canvas.getClientRects().length === 0){ old.$tlDirty = true; }
+      else {
+        old.$tlDirty = false;
+        old.update(cfg.options.animation === false ? 'none' : undefined);
+        if(old.$tlW !== window.innerWidth){ old.$tlW = window.innerWidth; old.resize(); }
+      }
+      st.chartsUpdated = (st.chartsUpdated || 0) + 1;
+      return old;
+    }catch(e){ try{ console.warn('TradeLens: actualización in-place fallida, se reconstruye', id, e && e.message); }catch(_){} }
+  }
+  dc(id);
+  const ch = new Chart(canvas, cfg);
+  ch.$tlSig = sig; ch.$tlDsKeys = dsKeys; ch.$tlW = window.innerWidth; ch.$tlDirty = false;
+  charts[id] = ch;
+  if('IntersectionObserver' in window){ try{ ch.$io = new IntersectionObserver(es => { if(es.some(e => e.isIntersecting)) tlChartFlush(ch); }); ch.$io.observe(canvas); }catch(_){} }
+  st.chartsCreated = (st.chartsCreated || 0) + 1;
+  return ch;
+}
 
 // ── Guardián anti-distorsión para TODAS las gráficas de Chart.js ──────────────────────────────────────────
 // Síntoma: el lienzo se estira por CSS pero su bitmap interno quedó con un tamaño viejo (la gráfica sale elíptica,
@@ -5186,7 +5567,7 @@ function tlChartFix(ch){
     try{ if(!ch.canvas || !ch.ctx || !ch.canvas.parentNode.clientWidth) return; ch._tlFixN = (ch._tlFixN || 0) + 1; ch.resize(); }catch(e){}
   });
 }
-try{
+tlOnChart(function(){ try{
   Chart.register({id:'tlSizeGuard',
     afterInit(ch){
       if(ch.canvas.id === 'wlChart') return;
@@ -5200,7 +5581,7 @@ try{
   ['resize', 'orientationchange', 'load'].forEach(e => window.addEventListener(e, all));
   document.addEventListener('visibilitychange', all);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(all);
-}catch(e){}
+}catch(e){} });
 
 // ── VENTANA DESLIZABLE · Curva acumulada + Drawdown (siempre sincronizadas) ──────────────────────────────────
 // La ventana solo cambia lo que se VE: la curva sigue siendo el acumulado desde el inicio y el drawdown sigue
@@ -5394,10 +5775,22 @@ const tlSync = key => ({id:'tlSync_'+key, afterEvent(chart,args){
   tlMirrorTo(other, hit&&hit.length?hit[0].index:null);
 }});
 
+let _tlChartWait = false;
 function renderCharts(m, sessions) {
+  if(!window.Chart){   // Chart.js aún no está disponible: el resto del dashboard se pinta y los gráficos se dibujan al cargar la biblioteca
+    if(!_tlChartWait){ _tlChartWait = true; tlOnChart(() => { _tlChartWait = false; if(_lastM && _lastSessions.length) renderCharts(_lastM, _lastSessions); }); }
+    return;
+  }
   renderChartBars(m);
+  // Trazo con inicio desvanecido (mismo concepto que barras y círculo): transparente al comenzar → color pleno. Sin sombra.
+  const tlFadeLine=(col)=>(c)=>{ const ch=c.chart, a=ch.chartArea; if(!a||!(a.right>a.left)) return col;
+    try{ const g=ch.ctx.createLinearGradient(a.left,0,a.right,0); const m=col.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
+      if(m){ g.addColorStop(0,'rgba('+m[1]+','+m[2]+','+m[3]+',0.05)'); g.addColorStop(.2,'rgba('+m[1]+','+m[2]+','+m[3]+','+m[4]+')'); g.addColorStop(1,col); return g; }
+      g.addColorStop(0,'rgba(0,229,255,0.05)'); g.addColorStop(.2,col); g.addColorStop(1,col); return g;
+    }catch(e){ return col; } };
   // EQUITY
-  dc('eq');
+  const _keepEq=_tlChartKeep('eq',[m.equity,sessions.map(s=>s.date)]);
+  if(!_keepEq){
   // Build per-point daily gain data (difference between consecutive equity points)
   const equityDailyGain = m.equity.map((v,i) => i===0 ? v : +(v - m.equity[i-1]).toFixed(2));
 
@@ -5413,16 +5806,10 @@ function renderCharts(m, sessions) {
       if(y0<a2.bottom){ const c2=chart.ctx; c2.save(); c2.beginPath(); c2.moveTo(el.x,y0); c2.lineTo(el.x,a2.bottom); c2.lineWidth=1; c2.setLineDash([4,3]); c2.strokeStyle=tlCursorColor(); c2.stroke(); c2.restore(); } }
     const ctx=chart.ctx; ctx.save();
     ctx.globalAlpha=0.25+0.75*(0.5+0.5*Math.sin(Date.now()/170));
-    ctx.beginPath(); ctx.arc(el.x,el.y,6,0,Math.PI*2); ctx.fillStyle=eqLine; ctx.fill(); ctx.restore();
+    ctx.beginPath(); ctx.arc(el.x,el.y,6,0,Math.PI*2); ctx.fillStyle=_tlEqLine(); ctx.fill(); ctx.restore();
   }};
   // Curva realizada en blanco (en tema claro se mantiene el cian original: blanco sobre fondo claro no se vería).
-  const eqLine=document.body.classList.contains('light')?'#00e5ff':'rgba(255,255,255,0.8)';
-  // Trazo con inicio desvanecido (mismo concepto que barras y círculo): transparente al comenzar → color pleno. Sin sombra.
-  const tlFadeLine=(col)=>(c)=>{ const ch=c.chart, a=ch.chartArea; if(!a||!(a.right>a.left)) return col;
-    try{ const g=ch.ctx.createLinearGradient(a.left,0,a.right,0); const m=col.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
-      if(m){ g.addColorStop(0,'rgba('+m[1]+','+m[2]+','+m[3]+',0.05)'); g.addColorStop(.2,'rgba('+m[1]+','+m[2]+','+m[3]+','+m[4]+')'); g.addColorStop(1,col); return g; }
-      g.addColorStop(0,'rgba(0,229,255,0.05)'); g.addColorStop(.2,col); g.addColorStop(1,col); return g;
-    }catch(e){ return col; } };
+  const eqLine=_tlEqLine();
   // Relleno con degradado: verde sobre la línea de 0 (más intenso junto a la curva) y rojo bajo ella. Mismo estilo que el Drawdown.
   const eqFill=(c)=>{ const ch=c.chart, a=ch.chartArea, y=ch.scales&&ch.scales.y;
     if(!a||!y) return 'rgba(0,255,136,0.14)';
@@ -5432,7 +5819,7 @@ function renderCharts(m, sessions) {
     g.addColorStop(0,'rgba(0,255,136,0.32)'); g.addColorStop(z,'rgba(0,255,136,0.02)');
     g.addColorStop(z,'rgba(255,51,85,0.02)'); g.addColorStop(1,'rgba(255,51,85,0.32)');
     return g; };
-  charts['eq']=new Chart(document.getElementById('equityChart'),{
+  tlChartUpsert('eq',document.getElementById('equityChart'),{
     type:'line',
     data:{labels: equityLabels,
       datasets:[
@@ -5480,14 +5867,16 @@ function renderCharts(m, sessions) {
     },
     plugins:[eqCursor,tlSync('eq')]
   });
+  }   // fin if(!_keepEq)
 
   // DRAWDOWN — serie de resultados REALIZADOS (netos de costes) al cierre de cada día operado.
   // No se interpolan puntos: cada punto del tooltip es un día real de m.ddPoints.
   const ddPts=m.ddPoints;
-  dc('dd');
+  const _keepDd=_tlChartKeep('dd',[ddPts]);
+  if(!_keepDd){
   const ddLight=document.body.classList.contains('light');
   const ddCursor={id:'ddCursor',afterDatasetsDraw(chart){ tlDrawCursor(chart); }};
-  charts['dd']=new Chart(document.getElementById('ddChart'),{
+  tlChartUpsert('dd',document.getElementById('ddChart'),{
     type:'line',
     data:{labels:ddPts.map(q=>{const d=new Date(q.date+'T12:00:00');return (d.getMonth()+1)+'/'+d.getDate();}),
       datasets:[{label:'Drawdown',data:ddPts.map(q=>-q.dd),borderColor:tlFadeLine('rgba(255,51,85,0.8)'),backgroundColor:(c)=>{const ch=c.chart,a=ch.chartArea; if(!a) return 'rgba(255,51,85,0.14)'; const g=ch.ctx.createLinearGradient(0,a.top,0,a.bottom); g.addColorStop(0,'rgba(255,51,85,0.02)'); g.addColorStop(1,'rgba(255,51,85,0.32)'); return g;},borderWidth:2,tension:0,fill:true,
@@ -5508,6 +5897,7 @@ function renderCharts(m, sessions) {
       },
     plugins:[ddCursor,tlSync('dd')]
   });
+  }   // fin if(!_keepDd)
   rwInit(m, sessions);   // ventana deslizable sincronizada (curva acumulada + drawdown)
 
   // PROGRESS BARS
@@ -5550,6 +5940,7 @@ function renderCharts(m, sessions) {
     </div>`).join('');
 
   // WIN/LOSS
+  if(!_tlChartKeep('wl',[m.days,m.dayWins,m.dayLosses,m.dayBE])){
   dc('wl');
   // Distribución por DÍA operado (regla de día: ganador / perdedor / neutral ±$5), no por posición.
   const wlTotal = m.days;
@@ -5726,12 +6117,15 @@ function renderCharts(m, sessions) {
         R[i] = requestAnimationFrame(step); });
     }
   }
+  }   // fin if(!_tlChartKeep('wl'))
 
   _weekDays = sessions;
-  renderWeekly();
+  // P&L por día / Rendimiento mensual: dependen de netPnl por fecha, de dayBase/monthRet, del día de hoy y de la semana/mes que el usuario esté viendo (estado que se conserva)
+  const _wmParts=[sessions.map(s=>[s.date,s.netPnl]),m.dayBase,m.monthRet,todayStr(),_wkCurStart(),_wkClosed()];
+  if(!_tlChartKeep('day',_wmParts)) renderWeekly();
 
   _monthDays = sessions;
-  renderMonthly();
+  if(!_tlChartKeep('monthly',_wmParts)) renderMonthly();
 }
 
 // ── P&L POR DÍA DE LA SEMANA (Dom→Sáb, igual que el calendario) ─────────────────
@@ -5852,24 +6246,25 @@ function renderWeekly(){
       np.innerHTML='Rendimiento neto: <span style="color:'+(net>=0?'var(--green)':'var(--red)')+'">'+(net>=0?'+':'')+net.toFixed(2)+'%</span>';
     } else np.innerHTML='';
   }
+  // Estado vivo leído por los plugins (la instancia se reutiliza: sus closures originales no deben quedar con datos viejos)
+  const _dL=(_TLL.day=_TLL.day||{}); _dL.weekVals=weekVals; _dL.wkDates=wkDates; _dL.wkIdx=wkIdx;
   const noDataPlugin={id:'noData',afterDatasetsDraw(chart){
     const {ctx,scales:{x,y}}=chart; ctx.save(); ctx.fillStyle=document.body.classList.contains('light')?'#3a5a7a':'#c0d4e0';
     ctx.font='12px "ZeroPlain", "Inter", "IBM Plex Mono"'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    weekVals.forEach((v,i)=>{ if(v===null) ctx.fillText('—',x.getPixelForValue(i),y.getPixelForValue(0)-10); });
+    _dL.weekVals.forEach((v,i)=>{ if(v===null) ctx.fillText('—',x.getPixelForValue(i),y.getPixelForValue(0)-10); });
     ctx.restore(); }};
   // Etiqueta con el % del día sobre cada barra (arriba si es positivo, debajo si es negativo). Mismo estilo que Rendimiento Mensual.
   const dayPctPlugin={id:'dayPct',afterDatasetsDraw(chart){
     if(chart.tooltip&&chart.tooltip.getActiveElements().length) return; // tooltip abierto: se oculta el % externo
     const meta=chart.getDatasetMeta(0), {ctx}=chart; ctx.save();
     ctx.font='600 10px "ZeroPlain", "Inter", "IBM Plex Mono"'; ctx.textAlign='center';
-    meta.data.forEach((bar,i)=>{ const v=weekVals[i]; if(v===null) return;
-      const q=(typeof _lastM!=='undefined'&&_lastM&&_lastM.dayBase)?_lastM.dayBase[wkDates[wkIdx[i]]]:null;
+    meta.data.forEach((bar,i)=>{ const v=_dL.weekVals[i]; if(v===null) return;
+      const q=(typeof _lastM!=='undefined'&&_lastM&&_lastM.dayBase)?_lastM.dayBase[_dL.wkDates[_dL.wkIdx[i]]]:null;
       const txt=(q&&q.pct!=null)?(q.pct>=0?'+':'')+q.pct.toFixed(2)+'%':'N/D';
       ctx.fillStyle=tlLblClr();
       if(v>=0){ ctx.textBaseline='bottom'; ctx.fillText(txt,bar.x,bar.y-4); } else { ctx.textBaseline='top'; ctx.fillText(txt,bar.x,bar.y+4); } });
     ctx.restore(); }};
-  dc('day');
-  charts['day']=new Chart(document.getElementById('dayChart'),{
+  tlChartUpsert('day',document.getElementById('dayChart'),{
     type:'bar',
     data:{labels:wkIdx.map(i=>WK_DAY_NAMES[i]+' '+wkDates[i].slice(8)),
       datasets:[{data:weekVals,backgroundColor:tlBarSolid,borderWidth:0,borderRadius:20,borderSkipped:'start',barPercentage:0.34}]},
@@ -5945,21 +6340,21 @@ function renderMonthly(){
   const wm=document.getElementById('monthlyWinCount'); if(wm) wm.innerHTML=vals.length?`${tlIco('check-circle')}${winM} mes${winM!==1?'es':''}`:'';
   const lm=document.getElementById('monthlyLossCount'); if(lm) lm.innerHTML=vals.length?`${tlIco('x-circle')}${lossM} mes${lossM!==1?'es':''}`:'';
   const cv=document.getElementById('monthlyChart'), em=document.getElementById('monthlyEmpty');
-  dc('monthly');
-  if(!vals.length){ cv.style.display='none'; em.style.display='block'; em.textContent=viewY===curY?'Sin meses operados todavía':`Sin meses operados en ${viewY}`; return; }
+  if(!vals.length){ dc('monthly'); cv.style.display='none'; em.style.display='block'; em.textContent=viewY===curY?'Sin meses operados todavía':`Sin meses operados en ${viewY}`; return; }
   cv.style.display=''; em.style.display='none';
   const isLight=document.body.classList.contains('light'), tick=isLight?'#3a5a7a':'#c0d4e0';
   // Etiqueta con el % del mes sobre cada barra (arriba si es positivo, debajo si es negativo).
+  const _mL=(_TLL.monthly=_TLL.monthly||{}); _mL.keys=keys; _mL.vals=vals;   // estado vivo para el plugin (instancia reutilizable)
   const pctPlugin={id:'monthPct',afterDatasetsDraw(chart){
     if(chart.tooltip&&chart.tooltip.getActiveElements().length) return; // tooltip abierto: se oculta el % externo
     const meta=chart.getDatasetMeta(0), {ctx}=chart; ctx.save();
     ctx.font='600 10px "ZeroPlain", "Inter", "IBM Plex Mono"'; ctx.textAlign='center';
-    meta.data.forEach((bar,i)=>{ const q=(typeof _lastM!=='undefined'&&_lastM&&_lastM.monthRet)?_lastM.monthRet[keys[i]]:null;
-      const v=vals[i], txt=(q&&q.pct!=null)?(q.pct>=0?'+':'')+q.pct.toFixed(2)+'%':'N/D';
+    meta.data.forEach((bar,i)=>{ const q=(typeof _lastM!=='undefined'&&_lastM&&_lastM.monthRet)?_lastM.monthRet[_mL.keys[i]]:null;
+      const v=_mL.vals[i], txt=(q&&q.pct!=null)?(q.pct>=0?'+':'')+q.pct.toFixed(2)+'%':'N/D';
       ctx.fillStyle=tlLblClr();
       if(v>=0){ ctx.textBaseline='bottom'; ctx.fillText(txt,bar.x,bar.y-4); } else { ctx.textBaseline='top'; ctx.fillText(txt,bar.x,bar.y+4); } });
     ctx.restore(); }};
-  charts['monthly']=new Chart(cv,{
+  tlChartUpsert('monthly',cv,{
     type:'bar',
     data:{labels,datasets:[{label:'P&L Mensual',data:vals,
       backgroundColor:tlBarSolid,
@@ -6109,6 +6504,19 @@ function _renderCalendarForMonth(sessions, year, month) {
      +_sbCell('Neto del mes','<span style="color:'+(monthPnl>=0?'var(--green)':'var(--red)')+'">'+fmt$(monthPnl)+'</span>');
   }
 
+  // Móvil: sábado y domingo solo existen si ese día hubo actividad (intradía, o apertura/cierre de un SWING)
+  const calMobile = window.matchMedia('(max-width:600px)').matches;
+  let hasSun = false, hasSat = false;
+  for(let dd = new Date(firstDay); dd <= lastDay; dd.setDate(dd.getDate()+1)){
+    const wd = dd.getDay(); if(wd!==0 && wd!==6) continue;
+    const kk = ymd(dd);
+    const act = dayPnl[kk] !== undefined || (swMap[kk]||[]).some(c => c.startDay===kk || c.lastDay===kk);
+    if(act){ if(wd===0) hasSun = true; else hasSat = true; }
+  }
+  const colMin = (calMobile && !hasSun) ? 1 : 0, colMax = (calMobile && !hasSat) ? 5 : 6;
+  { const hd = document.getElementById('calDaysHdr'), tk = document.getElementById('calTrack');
+    if(hd) hd.innerHTML = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'].slice(colMin, colMax+1).map(t=>'<span>'+t+'</span>').join('');
+    if(tk) tk.style.setProperty('--cal-n', colMax-colMin+1); }
   // Render the month grid
   const cal = document.getElementById('calGrid');
   cal.innerHTML = '';
@@ -6139,9 +6547,11 @@ function _renderCalendarForMonth(sessions, year, month) {
   };
   let swRunIdx = 0;
   // Fill leading empty cells
-  for(let i = 0; i < firstDay.getDay(); i++) cal.innerHTML += '<div class="cal-day empty"></div>';
+  let lead = 0; { const dd = new Date(firstDay); while(dd <= lastDay && (dd.getDay() < colMin || dd.getDay() > colMax)) dd.setDate(dd.getDate()+1); lead = dd <= lastDay ? dd.getDay() - colMin : 0; }
+  for(let i = 0; i < lead; i++) cal.innerHTML += '<div class="cal-day empty"></div>';
   // Fill days of month
   for(let d = new Date(firstDay); d <= lastDay; d.setDate(d.getDate()+1)){
+    if(d.getDay() < colMin || d.getDay() > colMax) continue;   // columna oculta (sin actividad)
     const k = ymd(d);
     const pnl = dayPnl[k];
     const cnt = dayCnt[k] || 0;
@@ -6150,9 +6560,9 @@ function _renderCalendarForMonth(sessions, year, month) {
     if(swc.length){
       const sw = swc[0], col = d.getDay();
       const prevK = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate()-1)), nextK = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate()+1));
-      const jl = col>0 && (swMap[prevK]||[])[0] === sw, jr = col<6 && (swMap[nextK]||[])[0] === sw;
+      const jl = col>colMin && (swMap[prevK]||[])[0] === sw, jr = col<colMax && (swMap[nextK]||[])[0] === sw;
       swRunIdx = jl ? swRunIdx+1 : 0;
-      let swFwd = 0; { let c2 = col, d2 = new Date(d); while(c2<6){ d2.setDate(d2.getDate()+1); if((swMap[ymd(d2)]||[])[0] !== sw) break; swFwd++; c2++; } }
+      let swFwd = 0; { let c2 = col, d2 = new Date(d); while(c2<colMax){ d2.setDate(d2.getDate()+1); if((swMap[ymd(d2)]||[])[0] !== sw) break; swFwd++; c2++; } }
       const first = !swShown.has(sw.id); if(first) swShown.add(sw.id);          // el resultado se muestra UNA sola vez por bloque
       const net = sw.realized.net, act = sw.state === 'active';
       const swCls = dayClass(net)==='win' ? 'win' : dayClass(net)==='loss' ? 'loss' : 'neu';   // color = resultado REALIZADO (nunca el flotante)
@@ -6167,7 +6577,7 @@ function _renderCalendarForMonth(sessions, year, month) {
       const numCol = intraCls ? (intraCls === swCls ? ({win:'var(--green)',loss:'var(--red)',neu:'#ffcc00'})[swCls] : '#fff') : '';
       // Marco azul de HOY: con actividad intradía hoy rodea solo el círculo intradía; sin ella, envuelve el SWING desde su inicio hasta hoy
       const inHl = hlOn && sw === swToday && k >= sw.startDay && k <= today;
-      const hl = inHl ? 'sw-hl' + ((col>0 && k > sw.startDay) ? '' : ' sw-hl-l') + ((col<6 && k < today) ? '' : ' sw-hl-r') : '';
+      const hl = inHl ? 'sw-hl' + ((col>colMin && k > sw.startDay) ? '' : ' sw-hl-l') + ((col<colMax && k < today) ? '' : ' sw-hl-r') : '';
       cal.innerHTML += `<div data-cyc="${sw.id}" class="cal-day cal-swc ${jl?'sw-wjl':''} ${noteCls?'sw-note':''}" onclick="openSwingJournal('${sw.id}')" title="${sw.id}: ${fmt$(net)} realizado · ${sw.counts.total} posiciones · ${sw.startDay} → ${act?'en curso':sw.endDay} — Click para el journal SWING">
         <div class="cal-day swing sw-bg ${swCls} ${jl?'sw-jl':''} ${jr?'sw-jr':''} ${act?'sw-active':''} ${noteCls} ${hl}" style="--w:${swFill}%"></div>
         <div class="sw-body ${swCls}"><div class="cal-num"${numCol?` style="color:${numCol}"`:''}>${d.getDate()}</div>${inner}${chips}</div>${miniHtml}</div>`;
@@ -6191,6 +6601,7 @@ function _renderCalendarForMonth(sessions, year, month) {
       <div class="cal-num">${d.getDate()}</div>${inner}</div>`;
   }
   fitCalendarAmounts();
+  calScrollInit(calMobile ? (hasSun?1:0) : 0, calMobile ? (hasSat?1:0) : 0, calMobile);
 }
 
 // Móvil: reduce la letra de los montos hasta que quepan dentro de su casilla (sin salirse del recuadro)
@@ -6217,6 +6628,64 @@ function fitCalendarAmounts(){
 window.addEventListener('resize', fitCalendarAmounts);
 window.addEventListener('load', fitCalendarAmounts);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitCalendarAmounts);   // reajusta cuando carga la tipografía (cambia el ancho del texto)
+
+// ── Barrita del calendario móvil (misma que la de Drawdown): Lun–Vie centrados; arrastrar para ver Dom / Sáb ──
+const CALSB = { bound:false, extra:0, left:0, mobile:false };
+function calSbEls(){ const sc=document.getElementById('calScroll'), tk=document.getElementById('calTrack'), sb=document.getElementById('calSb'); return (sc&&tk&&sb)?{sc,tk,sb,th:sb.querySelector('.cal-sb-thumb'),tr:sb.querySelector('.cal-sb-track')}:null; }
+function calSbGeom(){
+  const e=calSbEls(); if(!e) return null;
+  const maxS=Math.max(0,e.tk.offsetWidth-e.sc.clientWidth), step=CALSB.extra>0?maxS/CALSB.extra:0;
+  const tw=e.tr.clientWidth, thumbW=Math.min(tw,Math.max(28,tw*e.sc.clientWidth/Math.max(1,e.tk.offsetWidth)));
+  return Object.assign(e,{maxS,step,tw,thumbW,span:Math.max(0,tw-thumbW)});
+}
+function calSbUpdate(){
+  const g=calSbGeom(); if(!g||!CALSB.extra) return;
+  g.th.style.width=g.thumbW+'px';
+  g.th.style.left=(g.maxS>0?g.sc.scrollLeft/g.maxS*g.span:0)+'px';
+}
+function calSbGo(col,smooth){   // col = 0..extra (columna de inicio visible)
+  const g=calSbGeom(); if(!g) return;
+  col=Math.max(0,Math.min(CALSB.extra,col));
+  g.sc.scrollTo({left:col*g.step,behavior:smooth?'smooth':'auto'});
+  if(!smooth) calSbUpdate();
+}
+function calSbCol(){ const g=calSbGeom(); return (g&&g.step>0)?Math.round(g.sc.scrollLeft/g.step):0; }
+function calScrollInit(hasSun,hasSat,mobile){
+  const e=calSbEls(); if(!e) return;
+  CALSB.mobile=mobile; CALSB.extra=(hasSun?1:0)+(hasSat?1:0); CALSB.left=hasSun?1:0;   // posición de reposo: Lunes a la izquierda → Lun–Vie centrados
+  e.sb.classList.toggle('on',CALSB.extra>0);
+  e.sc.scrollLeft=0;
+  if(!CALSB.bound){
+    CALSB.bound=true;
+    let sd=null;
+    e.sc.addEventListener('scroll',calSbUpdate);
+    e.th.addEventListener('pointerdown',ev=>{
+      const g=calSbGeom(); if(!g||!CALSB.extra) return; ev.stopPropagation();
+      sd={id:ev.pointerId,x:ev.clientX,s:g.sc.scrollLeft}; e.th.classList.add('drag');
+      try{e.th.setPointerCapture(ev.pointerId);}catch(_){}
+    });
+    e.th.addEventListener('pointermove',ev=>{
+      if(!sd||ev.pointerId!==sd.id) return;
+      const g=calSbGeom(); if(!g||g.span<=0) return;
+      g.sc.scrollLeft=Math.max(0,Math.min(g.maxS,sd.s+(ev.clientX-sd.x)/g.span*g.maxS));
+    });
+    const endDrag=()=>{ if(!sd) return; sd=null; e.th.classList.remove('drag'); calSbGo(calSbCol(),true); };   // al soltar se acomoda a la columna más cercana
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>e.th.addEventListener(t,endDrag));
+    e.tr.addEventListener('pointerdown',ev=>{
+      if(ev.target!==e.tr||!CALSB.extra) return;
+      const r=e.th.getBoundingClientRect(); calSbGo(calSbCol()+(ev.clientX<r.left?-1:1),true);
+    });
+    e.sb.querySelectorAll('.cal-sb-arrow').forEach(b=>b.addEventListener('click',()=>{ if(CALSB.extra) calSbGo(calSbCol()+(+b.dataset.d),true); }));
+  }
+  const apply=()=>{ if(CALSB.extra>0){ calSbGo(CALSB.left,false); calSbUpdate(); } };
+  apply(); requestAnimationFrame(apply); setTimeout(apply,300);
+}
+let _calWasMobile = window.matchMedia('(max-width:600px)').matches;
+window.addEventListener('resize',()=>{
+  const m = window.matchMedia('(max-width:600px)').matches;
+  if(m!==_calWasMobile){ _calWasMobile=m; try{ if(typeof _calAllSessions!=='undefined' && _calAllSessions.length) _renderCalendarForMonth(_calAllSessions,_calViewYear,_calViewMonth); }catch(_){} return; }
+  if(CALSB.extra>0){ calSbGo(calSbCol(),false); calSbUpdate(); }
+});
 
 // ── RISK SCALING ───────────────────────────────────────────────────────────────
 let _riskBalance = 0;
@@ -6951,7 +7420,7 @@ function openJournal(dateStr, day) {
   const sel = document.getElementById('jimgTrade');
   sel.innerHTML = '<option value="">Toda la sesión</option>';   // selector oculto: la sesión se segmenta por Trades (las capturas nuevas van sin ticket)
   const legacy = document.getElementById('jimgLegacy');
-  legacy.innerHTML = entry.img ? `Enlace antiguo conservado: <a href="${encodeURI(entry.img)}" target="_blank" rel="noopener" style="color:var(--cyan)">abrir</a>` : '';
+  legacy.innerHTML = (entry.img && /^https?:\/\//i.test(String(entry.img).trim())) ? `Enlace antiguo conservado: <a href="${encodeURI(String(entry.img).trim())}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan)">abrir</a>` : '';   /* TL-F6: solo http(s); un valor tipo javascript: ya no se convierte en enlace */
   jimgMsg('');
   renderImgGrid();
   if(jImgs.length && !jImgs.some(i=>i.ref) && String(entry.note||'').includes(_ICO)) jimgMsg('⚠ Las asignaciones Trade → captura de este día no llegaron del servidor (el servidor no las guarda). Hay que actualizar server.js.', true);
@@ -7222,7 +7691,7 @@ function selectTag(el) {
 function renderImgGrid() {
   const g = document.getElementById('jimgGrid');
   const cloud = !!(serverURL && serverToken);
-  const parts = jImgs.map(i=>`<div class="jimg-item" data-imgid="${i.id}"><img src="${cloud?imgSrc(i.id):''}" alt="captura" onclick="openImgViewer(this.src,'${i.id}')" onerror="this.alt='No se pudo cargar'"/><button class="jimg-x" type="button" title="Quitar" onclick="removeSavedImg('${i.id}')">✕</button>${_imgLbl(i.ref,'s',i.id)}</div>`);
+  const parts = jImgs.map(i=>`<div class="jimg-item" data-imgid="${i.id}"><img src="${cloud?imgSrc(i.id):''}" alt="captura" loading="lazy" decoding="async" onclick="openImgViewer(this.src,'${i.id}')" onerror="this.alt='No se pudo cargar'"/><button class="jimg-x" type="button" title="Quitar" onclick="removeSavedImg('${i.id}')">✕</button>${_imgLbl(i.ref,'s',i.id)}</div>`);
   jPending.forEach((p,idx)=>parts.push(`<div class="jimg-item" data-pidx="${idx}"><img src="${p.url}" alt="vista previa" onclick="openImgViewer(this.src)"/><button class="jimg-x" type="button" title="Quitar" onclick="removePendingImg(${idx})">✕</button><span class="jimg-badge">sin guardar</span>${_imgLbl(p.ref,'p',idx)}</div>`));
   g.innerHTML = parts.join('');
   _noteSyncIco();
@@ -9168,8 +9637,9 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 
   /* ── Esqueletos mientras sincroniza con la nube (solo en el arranque con sesión guardada) ── */
   var booting = false;
-  function bootOn(){ if(lsGet('tl_url') && lsGet('tl_token')){ booting = true; document.body.classList.add('tl-booting'); setTimeout(bootOff, 15000); } }
-  function bootOff(){ if(!booting) return; booting = false; document.body.classList.remove('tl-booting'); }
+  function bootOn(){ if(lsGet('tl_url') && lsGet('tl_token')){ booting = true; document.body.classList.add('tl-booting'); setTimeout(bootOff, 55000);
+      setTimeout(function(){ if(!booting) return; var n=document.createElement('div'); n.id='tlBootNote'; n.textContent='Despertando el servidor… puede tardar unos segundos'; n.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;max-width:90vw;padding:9px 14px;border-radius:10px;background:var(--s2);border:1px solid var(--b2);color:var(--muted);font:11px var(--font-mono);text-align:center;'; document.body.appendChild(n); }, 3000); } }
+  function bootOff(){ var n=document.getElementById('tlBootNote'); if(n) n.remove(); if(!booting) return; booting = false; document.body.classList.remove('tl-booting'); }
   if(typeof fetchAndRender==='function'){
     var _far = fetchAndRender;
     fetchAndRender = function(){
@@ -9199,7 +9669,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }, true);
 
   /* ── Estilo común de Chart.js: misma tipografía en todas las gráficas ── */
-  try{ if(window.Chart){ Chart.defaults.font.family = "ZeroPlain, Inter, IBM Plex Mono, monospace"; } }catch(_){}
+  tlOnChart(function(){ try{ Chart.defaults.font.family = "ZeroPlain, Inter, IBM Plex Mono, monospace"; }catch(_){} });
 
   /* ── Envolturas: llaman a la función original y luego aplican lo visual ── */
   if(typeof kpiGrid==='function'){ var _kg = kpiGrid; kpiGrid = function(id){ var r = _kg.apply(this, arguments); kpiPost(id); return r; }; }
@@ -9285,6 +9755,21 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   }
   jo.addEventListener('touchend', endTouch, {passive:true});
   jo.addEventListener('touchcancel', function(){ out=false; }, {passive:true});
+})();
+</script>
+<script id="tl-f5-js">
+/* TL-F5 · Pestaña oculta: pausa animaciones decorativas (clase html.tl-hidden) y, al volver tras >20 s, pide una lectura NO forzada
+   (fetchAndRender(false) solo dibuja si cambió algo; usa el mismo control de épocas/secuencia que el resto). No toca SSE ni temporizadores. */
+(function(){
+  var de=document.documentElement, hiddenAt=0;
+  function mark(){ de.classList.toggle('tl-hidden', !!document.hidden); }
+  document.addEventListener('visibilitychange', function(){
+    mark();
+    if(document.hidden){ hiddenAt=Date.now(); return; }
+    var away=hiddenAt?Date.now()-hiddenAt:0; hiddenAt=0;
+    if(away>20000 && typeof fetchAndRender==='function' && typeof serverToken!=='undefined' && serverToken){ try{ fetchAndRender(false); }catch(_){} }
+  });
+  mark();
 })();
 </script>
 </body>
