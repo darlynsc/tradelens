@@ -1,5 +1,5 @@
-// TradeLens SW · Fase 3: caché v5, red primero con copia renovada, y rutas privadas nunca interceptadas.
-const CACHE = 'tradelens-v5';
+// TradeLens SW · Fase 3: caché v6, red primero con copia renovada, y rutas privadas nunca interceptadas.
+const CACHE = 'tradelens-v6';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 // Datos del servidor y rutas privadas: JAMÁS se interceptan ni se guardan (hoy viven en otro origen y el SW ya los ignora;
 // esto lo mantiene así aunque algún día compartan origen con la web).
