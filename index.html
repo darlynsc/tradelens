@@ -6,6 +6,20 @@
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="theme-color" content="#040608"/>
+<style>html{background:#040608}html.tl-l{background:#f0f4f8}
+#tlSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#040608;transition:opacity .4s ease,visibility 0s linear .4s;}
+#tlSplash.light{background:#f0f4f8;}
+#tlSplash.out{opacity:0;visibility:hidden;pointer-events:none;}
+#tlSplash .tls-in{display:flex;flex-direction:column;align-items:center;gap:14px;animation:tlsIn .3s ease-out both;}
+#tlSplash svg{width:clamp(46px,13vw,60px);aspect-ratio:4/3;height:auto;display:block;}
+@keyframes tlsIn{from{opacity:0;}to{opacity:1;}}
+@media(prefers-reduced-motion:reduce){#tlSplash .tls-in{animation:none;}}
+#tlSplash .tls-name{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;font-weight:600;letter-spacing:1.6px;color:#e8f1f5;}
+#tlSplash .tls-name span{color:#00e5ff;}
+#tlSplash.light .tls-name{color:#0a1a2a;}
+#tlSplash.light .tls-name span{color:#0077aa;}
+</style>
+<script>try{if(localStorage.getItem("tl_theme")==="light")document.documentElement.classList.add("tl-l")}catch(e){}</script>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" href="favicon.ico" sizes="any"/>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"/>
@@ -14,8 +28,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
 <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin/>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&text=%25&display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&text=%25&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/><noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&text=%25&display=swap" rel="stylesheet"/></noscript>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"/><noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet"/></noscript>
 <script>
 /* TL-F3 · Carga diferida de Chart.js. tlOnChart(fn): ejecuta fn en cuanto Chart exista (en orden, una sola vez cada una). Los plugins y
    defaults se registran ahí; los gráficos se pintan desde renderCharts() solo cuando Chart.js está disponible. Si el CDN principal falla
@@ -2792,18 +2806,6 @@ body.light #tlWake .tlw-logo{filter:drop-shadow(0 10px 24px rgba(0,60,100,.22));
 }
 
 
-/* ══ Splash de arranque: solo logo + nombre, sutil ══ */
-#tlSplash{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#040608;transition:opacity .45s ease,visibility 0s linear .45s;}
-#tlSplash.light{background:#f0f4f8;}
-#tlSplash.out{opacity:0;visibility:hidden;pointer-events:none;}
-#tlSplash svg{width:clamp(46px,13vw,60px);height:auto;display:block;animation:tlsIn .7s cubic-bezier(.2,.7,.2,1) both;}
-#tlSplash .tls-name{font-family:var(--font-head,system-ui,sans-serif);font-size:15px;font-weight:600;letter-spacing:1.6px;color:#e8f1f5;animation:tlsIn .7s .12s cubic-bezier(.2,.7,.2,1) both;}
-#tlSplash .tls-name span{color:#00e5ff;}
-#tlSplash.light .tls-name{color:#0a1a2a;}
-#tlSplash.light .tls-name span{color:#0077aa;}
-@keyframes tlsIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
-@media(prefers-reduced-motion:reduce){#tlSplash svg,#tlSplash .tls-name{animation:none;}}
-
 /* 5 · Esqueletos de carga */
 .tl-skel{display:none;}
 body.tl-booting .tl-skel{display:block;}
@@ -3225,10 +3227,10 @@ img,canvas,svg,video{max-width:100%;}
 </style>
 </head>
 <body>
-<div id="tlSplash" role="status" aria-label="TradeLens"><svg viewBox="36 92 440 330" aria-hidden="true"><defs><linearGradient id="tlsG" gradientUnits="userSpaceOnUse" x1="71" y1="0" x2="441" y2="0"><stop offset="0" stop-color="#f4feff"/><stop offset=".5" stop-color="#00e5ff"/><stop offset="1" stop-color="#00ff88"/></linearGradient><linearGradient id="tlsGL" gradientUnits="userSpaceOnUse" x1="71" y1="0" x2="441" y2="0"><stop offset="0" stop-color="#0a1a2a"/><stop offset=".5" stop-color="#0077aa"/><stop offset="1" stop-color="#009955"/></linearGradient></defs><g id="tlsG1" fill="none" stroke="url(#tlsG)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"><path d="M71 150H281"/><path d="M141 150V335Q141 362 168 362H281L332 278L372 344L441 214"/></g></svg><div class="tls-name">TRADE<span>LENS</span></div></div>
+<div id="tlSplash" role="status" aria-label="TradeLens"><div class="tls-in"><svg viewBox="36 92 440 330" aria-hidden="true"><defs><linearGradient id="tlsG" gradientUnits="userSpaceOnUse" x1="71" y1="0" x2="441" y2="0"><stop offset="0" stop-color="#f4feff"/><stop offset=".5" stop-color="#00e5ff"/><stop offset="1" stop-color="#00ff88"/></linearGradient><linearGradient id="tlsGL" gradientUnits="userSpaceOnUse" x1="71" y1="0" x2="441" y2="0"><stop offset="0" stop-color="#0a1a2a"/><stop offset=".5" stop-color="#0077aa"/><stop offset="1" stop-color="#009955"/></linearGradient></defs><g id="tlsG1" fill="none" stroke="url(#tlsG)" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"><path d="M71 150H281"/><path d="M141 150V335Q141 362 168 362H281L332 278L372 344L441 214"/></g></svg><div class="tls-name">TRADE<span>LENS</span></div></div></div>
 <script>(function(){var sp=document.getElementById('tlSplash'),t0=Date.now(),done=false;try{if(localStorage.getItem('tl_theme')==='light'){sp.classList.add('light');document.getElementById('tlsG1').setAttribute('stroke','url(#tlsGL)');}}catch(e){}
 function hide(){if(done)return;done=true;sp.classList.add('out');setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp);},700);}
-function go(){var w=Math.max(0,1000-(Date.now()-t0));setTimeout(hide,w);}
+function go(){var w=Math.max(0,800-(Date.now()-t0));setTimeout(hide,w);}
 if(document.readyState==='complete')go();else window.addEventListener('load',go);setTimeout(hide,4000);})();</script>
 
 <div class="wrap">
