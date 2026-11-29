@@ -5591,7 +5591,8 @@ const _tlEqLine = () => document.body.classList.contains('light') ? '#00e5ff' : 
 function _tlChartSig(cfg){
   const w = window.innerWidth;
   return [cfg.type, (cfg.data.datasets || []).length, (cfg.plugins || []).map(p => p.id).join(','),
-    ((cfg.options && cfg.options.events) || []).join(','), (cfg.options && cfg.options.responsive) ? 1 : 0, w <= 600 ? 1 : 0, w <= 900 ? 1 : 0].join('|');
+    ((cfg.options && cfg.options.events) || []).join(','), (cfg.options && cfg.options.responsive) ? 1 : 0, w <= 600 ? 1 : 0, w <= 900 ? 1 : 0,
+    document.body.classList.contains('light') ? 'L' : 'D'].join('|');   // el tema forma parte de la firma: si cambia, la gráfica se reconstruye entera (no se reutiliza)
 }
 // Si el canvas no tiene caja de layout (display:none, <details> cerrado…) se actualizan datos y opciones (el estado queda al día)
 // pero NO se dibuja; al volver a ser visible, un IntersectionObserver ejecuta el redibujado pendiente con el tamaño correcto.
@@ -5650,7 +5651,10 @@ function tlChartMismatch(ch){
 function tlChartFix(ch){
   if(!ch || !ch.canvas || !ch.ctx || ch._tlFixing || ch.canvas.id === 'wlChart') return;
   if(!tlChartMismatch(ch)){ ch._tlFixN = 0; return; }
-  if((ch._tlFixN || 0) >= 4) return;                                                 // tope: evita bucles si algo externo fija otro tamaño
+  if((ch._tlFixN || 0) >= 4){                                                        // tope: evita bucles si algo externo fija otro tamaño…
+    if(!ch._tlFixT) ch._tlFixT = setTimeout(() => { ch._tlFixT = 0; ch._tlFixN = 0; tlChartFix(ch); }, 1500);   // …pero se reintenta pasado un rato (antes quedaba rendido para siempre)
+    return;
+  }
   ch._tlFixing = true;
   requestAnimationFrame(() => {
     ch._tlFixing = false;
@@ -8910,12 +8914,43 @@ function setThemeLabel() {
     }
   }
 }
+// Cambio de tema: TODO lo que se pinta por JS con colores del tema se vuelve a pintar con el tema nuevo (gráficas, swing, etc.)
+// y, cuando el layout ya se asentó, se corrigen tamaños y ventana de las gráficas. Varias pulsaciones seguidas se atienden en orden.
+let _tlThemeT = [];
+function tlChartsSettle() {
+  try {
+    Object.keys(charts).forEach(k => {
+      const ch = charts[k]; if(!ch || !ch.canvas || !ch.canvas.isConnected || k === 'wl') return;
+      ch._tlFixN = 0;
+      if(ch.canvas.getClientRects().length === 0){ ch.$tlDirty = true; return; }   // oculta (sección plegada): se redibuja al verse
+      try{ if(tlChartMismatch(ch)) ch.resize(); }catch(_){}
+    });
+    if(RW.n) rwApply();   // reaplica la ventana de la curva y el drawdown y las redibuja
+    Object.keys(charts).forEach(k => {
+      if(k === 'eq' || k === 'dd' || k === 'wl') return;
+      const ch = charts[k]; if(ch && ch.canvas && ch.canvas.isConnected && ch.canvas.getClientRects().length){ try{ ch.update('none'); }catch(_){} }
+    });
+  } catch(_) {}
+}
+function tlThemeRefresh() {
+  _tlThemeT.forEach(clearTimeout); _tlThemeT = [];
+  try {
+    Object.keys(_tlCK).forEach(k => delete _tlCK[k]);   // memo de gráficas: ninguna se da por vigente con el tema anterior
+    if(_lastData) _tlApply(_lastData, { force: true }); // mismo camino que cada actualización completa: repinta todas las secciones
+    else if(_lastM && _lastSessions.length) renderCharts(_lastM, _lastSessions);
+  } catch(e) {
+    try{ console.warn('TradeLens: repintado completo fallido, se redibujan solo las gráficas', e && e.message); }catch(_){}
+    try{ if(_lastM && _lastSessions.length) renderCharts(_lastM, _lastSessions); }catch(_){}
+  }
+  tlChartsSettle();
+  if(window.requestAnimationFrame) requestAnimationFrame(() => requestAnimationFrame(tlChartsSettle));
+  _tlThemeT.push(setTimeout(tlChartsSettle, 120), setTimeout(tlChartsSettle, 450));   // tras las transiciones CSS del tema
+}
 function toggleTheme() {
   const isLight = document.body.classList.toggle('light');
   setThemeLabel();
   try { localStorage.setItem('tl_theme', isLight ? 'light' : 'dark'); } catch(_){}
-  // Rebuild charts with updated colors
-  if(_lastM && _lastSessions.length) renderCharts(_lastM, _lastSessions);
+  tlThemeRefresh();
 }
 (function initTheme(){
   try {
