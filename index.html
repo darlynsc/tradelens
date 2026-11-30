@@ -1595,6 +1595,7 @@ select:focus{border-color:rgba(var(--c-rgb),.7) !important;box-shadow:0 0 0 3px 
 /* Bloque swing: una sola barra continua a lo largo de sus casillas */
 .cal-grid .cal-day.sw-bg::before{left:0;right:0;border-radius:0;}
 .cal-grid .cal-day.sw-bg.sw-jl::before{background:linear-gradient(rgb(var(--k)),rgb(var(--k))) 0 0/var(--w,0%) 100% no-repeat,rgba(var(--k),.13);}   /* el desvanecido solo al inicio del bloque swing */
+.cal-grid .cal-day.sw-bg.sw-ct::before{background:linear-gradient(rgb(var(--k)),rgb(var(--k))) 0 0/var(--w,0%) 100% no-repeat,rgba(var(--k),.13);}   /* continuación del swing tras el fin de semana: sin desvanecido inicial */
 .cal-grid .cal-day.sw-bg:not(.sw-jl)::before{left:12px;border-radius:3px 0 0 3px;}
 .cal-grid .cal-day.sw-bg:not(.sw-jr)::before{right:12px;border-radius:0 3px 3px 0;}
 .cal-grid .cal-day.sw-bg:not(.sw-jl):not(.sw-jr)::before{border-radius:3px;}
@@ -6646,6 +6647,8 @@ function _renderCalendarForMonth(sessions, year, month) {
   cal.innerHTML = '';
   const today = (()=>{ const t = todayStr(), wd = new Date(t+'T12:00:00').getDay(); return (wd===0||wd===6) ? '' : t; })();   // marco azul de HOY solo en días operables (lun–vie)
   const swShown = new Set();
+  const swKeys = {};   // días (en orden) que ocupa cada ciclo SWING: la barra de llenado es continua aunque haya fin de semana en medio
+  Object.keys(swMap).sort().forEach(kk=>{ const c0=swMap[kk][0]; (swKeys[c0.id]=swKeys[c0.id]||[]).push(kk); });
   if(!cal._swHover){   // una sola vez: resaltar el ciclo completo al pasar el mouse por cualquiera de sus días (no por el mini-marco intradía)
     cal._swHover = true;
     const setHover = id => {
@@ -6685,12 +6688,12 @@ function _renderCalendarForMonth(sessions, year, month) {
       const sw = swc[0], col = d.getDay();
       const prevK = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate()-1)), nextK = ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate()+1));
       const jl = col>colMin && (swMap[prevK]||[])[0] === sw, jr = col<colMax && (swMap[nextK]||[])[0] === sw;
-      swRunIdx = jl ? swRunIdx+1 : 0;
-      let swFwd = 0; { let c2 = col, d2 = new Date(d); while(c2<colMax){ d2.setDate(d2.getDate()+1); if((swMap[ymd(d2)]||[])[0] !== sw) break; swFwd++; c2++; } }
+      const swList = swKeys[sw.id] || [k], swPos = Math.max(0, swList.indexOf(k)), swTot = swList.length;
+      const swCont = swPos > 0 && !jl;   // continuación tras el fin de semana: la barra sigue llenándose desde donde quedó el viernes
       const first = !swShown.has(sw.id); if(first) swShown.add(sw.id);          // el resultado se muestra UNA sola vez por bloque
       const net = sw.realized.net, act = sw.state === 'active';
       const swCls = dayClass(net)==='win' ? 'win' : dayClass(net)==='loss' ? 'loss' : 'neu';   // color = resultado REALIZADO (nunca el flotante)
-      const swFill = Math.round(Math.max(0, Math.min(1, barFrac(net) * (swRunIdx + 1 + swFwd) - swRunIdx)) * 100);
+      const swFill = Math.round(Math.max(0, Math.min(1, barFrac(net) * swTot - swPos)) * 100);
       const fmtS = v => { const a=Math.abs(v); return a>=1000 ? (v>=0?'+':'-')+'$'+(a/1000).toFixed(1)+'k' : (v>=0?'+':'')+fmt$(v); };
       let inner = first ? `<div class="cal-pnl">${fmtS(net)}</div><div class="cal-sw"><span>${sw.counts.total} pos.</span><span class="sw-sep"> · </span><span>SWING${act?' ●':''}</span></div>` : '';
       const chips = swc.slice(1).map(c=>`<span class="cal-intra" onclick="event.stopPropagation();openSwingJournal('${c.id}')">+SWING</span>`).join('');
@@ -6703,7 +6706,7 @@ function _renderCalendarForMonth(sessions, year, month) {
       const inHl = hlOn && sw === swToday && k >= sw.startDay && k <= today;
       const hl = inHl ? 'sw-hl' + ((col>colMin && k > sw.startDay) ? '' : ' sw-hl-l') + ((col<colMax && k < today) ? '' : ' sw-hl-r') : '';
       cal.innerHTML += `<div data-cyc="${sw.id}" class="cal-day cal-swc ${jl?'sw-wjl':''} ${noteCls?'sw-note':''}" onclick="openSwingJournal('${sw.id}')" title="${sw.id}: ${fmt$(net)} realizado · ${sw.counts.total} posiciones · ${sw.startDay} → ${act?'en curso':sw.endDay} — Click para el journal SWING">
-        <div class="cal-day swing sw-bg ${swCls} ${jl?'sw-jl':''} ${jr?'sw-jr':''} ${act?'sw-active':''} ${noteCls} ${hl}" style="--w:${swFill}%"></div>
+        <div class="cal-day swing sw-bg ${swCls} ${jl?'sw-jl':''} ${jr?'sw-jr':''} ${swCont?'sw-ct':''} ${act?'sw-active':''} ${noteCls} ${hl}" style="--w:${swFill}%"></div>
         <div class="sw-body ${swCls}"><div class="cal-num"${numCol?` style="color:${numCol}"`:''}>${d.getDate()}</div>${inner}${chips}</div>${miniHtml}</div>`;
       continue;
     }
