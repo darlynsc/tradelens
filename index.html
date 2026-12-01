@@ -6508,9 +6508,16 @@ setInterval(()=>{
   if(_lastTodayKey===null){ _lastTodayKey=t; return; }
   if(t===_lastTodayKey) return;
   const monthChanged=t.slice(0,7)!==_lastTodayKey.slice(0,7);
+  const prevKey=_lastTodayKey;
   _lastTodayKey=t;
+  // Calendario: cada cambio de sesión mueve el marco de HOY; si cambió el mes y se estaba viendo el mes que terminó, pasa al mes nuevo y lo regenera (sin exigir operaciones).
+  try{
+    if(_calViewYear!==null){
+      if(monthChanged && _calViewYear===+prevKey.slice(0,4) && _calViewMonth===+prevKey.slice(5,7)-1){ const c=_calMax(); _calViewYear=c.y; _calViewMonth=c.m; }
+      _renderCalendarForMonth(_calAllSessions,_calViewYear,_calViewMonth);
+    }
+  }catch(_){}
   if(!_lastM||!_lastSessions.length) return;
-  if(monthChanged && typeof _calViewYear!=='undefined' && _calViewYear!==null) { _calAllSessions=_lastSessions; _renderCalendarForMonth(_calAllSessions,_calViewYear,_calViewMonth); }
   renderCharts(_lastM,_lastSessions);   // semana y año actuales
   renderAccBar(_lastAcc,_lastTrades,_isDemo);
 },60000);
@@ -6527,6 +6534,7 @@ function _calIsFuture(y,m){ const c=_calMax(); return y>c.y || (y===c.y && m>c.m
 function _calActiveMonths(){
   const set=new Set(), add=k=>{ if(k&&k.length>=7){ const y=+k.slice(0,4), m=+k.slice(5,7)-1; if(!_calIsFuture(y,m)) set.add(y*12+m); } };
   (_calAllSessions||[]).forEach(s=>add(s.date));
+  add(todayStr());   // el mes actual (sesión NY) siempre existe, aunque aún no tenga operaciones
   (_swingCycles||[]).forEach(c=>{ const end=new Date(c.lastDay+'T12:00:00Z'); for(let d=new Date(c.startDay+'T12:00:00Z'); d<=end; d.setUTCMonth(d.getUTCMonth()+1,1)) add(d.toISOString().slice(0,10)); add(c.lastDay); });
   return [...set].sort((a,b)=>a-b);
 }
@@ -6546,31 +6554,11 @@ function calNavMonth(delta) {
 function renderCalendar(sessions) {
   _journalSessions = sessions;
   _calAllSessions = sessions;
-  // Default to current month, fallback to last month with data
-  const today = new Date();
-  const todayY = today.getFullYear();
-  const todayM = today.getMonth();
-  // Check if current month has any data; if not, show last month with data
-  const monthsWithData = new Set(sessions.map(s => {
-    const d = new Date(s.date + 'T12:00:00');
-    return d.getFullYear() + '-' + d.getMonth();
-  }));
-  const todayKey = todayY + '-' + todayM;
-  if (monthsWithData.has(todayKey) || monthsWithData.size === 0) {
-    _calViewYear = todayY;
-    _calViewMonth = todayM;
-  } else {
-    // Go to last month with data
-    const lastEntry = sessions[sessions.length - 1];
-    if (lastEntry) {
-      const d = new Date(lastEntry.date + 'T12:00:00');
-      _calViewYear = d.getFullYear();
-      _calViewMonth = d.getMonth();
-    } else {
-      _calViewYear = todayY;
-      _calViewMonth = todayM;
-    }
-  }
+  // Mes actual = mes de la SESIÓN NY de hoy (todayStr: cambia a las 17:00 NY con el reloj del servidor), no el del PC
+  // ni «el último mes con datos»: al empezar un mes nuevo el calendario pasa a él aunque todavía no tenga operaciones.
+  const cur = _calMax();
+  _calViewYear = cur.y;
+  _calViewMonth = cur.m;
   _renderCalendarForMonth(sessions, _calViewYear, _calViewMonth);
 }
 
