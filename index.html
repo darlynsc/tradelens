@@ -2142,6 +2142,24 @@ body.light .ac-avatar{color:#fff;}
 .ac-msg{min-height:18px;margin:2px 0 12px;font-size:12px;line-height:1.55;}
 .ac-msg:empty{min-height:4px;margin:0 0 8px;}
 .ac-msg.pop{animation:acPop .35s var(--ease-out);}
+.dm-list{display:flex;flex-direction:column;gap:10px;margin:0 0 14px;}
+.dm-card{padding:13px 14px;border-radius:14px;border:1px solid var(--b1);background:var(--s2);}
+.dm-card.sel{border-color:rgba(var(--c-rgb),.55);}
+.dm-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.dm-n{font-family:var(--font-head);font-size:14.5px;font-weight:600;letter-spacing:-.1px;}
+.dm-sub{margin-top:3px;font-size:11.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
+.dm-tag{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;font-family:var(--font-mono);font-size:10px;letter-spacing:.3px;border:1px solid var(--b2);color:var(--muted);vertical-align:middle;}
+.dm-tag.on{color:var(--green);border-color:rgba(var(--g-rgb),.5);}
+.dm-tag.warn{color:var(--warn);border-color:rgba(255,204,0,.45);}
+.dm-act{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap;}
+#acctOverlay .dm-act .btn{margin:0;flex:1 1 130px;padding:10px 12px;font-size:12.5px;}
+#acctOverlay .btn.dm-danger{background:transparent;color:var(--red);border:1px solid rgba(var(--r-rgb),.5);box-shadow:none;}
+#acctOverlay .btn.dm-danger:hover:not(:disabled){background:rgba(var(--r-rgb),.1);}
+#acctOverlay .btn.dm-danger.solid{background:var(--red);color:#fff;border-color:var(--red);}
+#acctOverlay .btn:disabled{opacity:.45;cursor:not-allowed;}
+.dm-warn{margin:0 0 14px;padding:11px 13px;border-radius:12px;border:1px solid rgba(255,204,0,.4);background:rgba(255,204,0,.06);font-size:12px;line-height:1.6;color:var(--text);}
+.dm-step{margin:0 0 6px;font-size:12px;line-height:1.6;color:var(--muted);}
+.dm-ok{color:var(--green);}
 
 /* botones del modal */
 #acctOverlay .btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;
@@ -3258,6 +3276,7 @@ if(document.readyState==='complete')go();else window.addEventListener('load',go)
         <div class="last-sync menu-sync" id="lastSync"></div>
         <button class="menu-item" id="btnAccount" role="menuitem" onclick="menuAction('account')"><span class="mi-row"><span class="mi-ico"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span class="mi-txt">Cuenta</span><svg class="tl-i mi-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
         <button class="menu-item" id="btnPush" role="menuitem" onclick="menuAction('push')"><span class="mi-row"><span class="mi-ico"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><span class="mi-txt">Notificaciones</span><svg class="tl-i mi-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
+        <button class="menu-item" id="btnDeals" role="menuitem" onclick="menuAction('deals')"><span class="mi-row"><span class="mi-ico"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><span class="mi-txt">Gestionar Deals</span><svg class="tl-i mi-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span></button>
         <button class="menu-item" id="themeToggle" role="menuitem" onclick="menuAction('theme')"><span class="mi-row"><span class="mi-ico" id="themeIco"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="mi-txt" id="themeTxt">Modo claro</span><span class="mi-sw" aria-hidden="true"><i></i></span></span></button>
         <div class="menu-sep"></div>
         <button class="menu-item danger" id="btnDisconnect" role="menuitem" style="display:none;" onclick="menuAction('logout')"><span class="mi-row"><span class="mi-ico"><svg class="tl-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="mi-txt">Desconectar</span></span></button>
@@ -4140,6 +4159,125 @@ async function changeAccount() {
     acMsg('Cambios guardados. Usuario: ' + j.username, false);
     document.getElementById('acCur').value=''; document.getElementById('acNew').value='';
   } catch(e) { acMsg(e.message, true); }
+}
+
+// ── GESTIONAR DEALS (Fase 5): listado por cuenta, backup verificado y eliminación con contraseña ───────────
+// Usa las rutas /admin/deals/* del servidor (solo sesión de usuario por cabecera x-token). El backup es obligatorio y se
+// verifica en el navegador (conteo + SHA-256) antes de habilitar el borrado.
+const _dm = { backups: {} };   // acct → { id, n, at }
+const DM_BACKUP_TTL = 29 * 60 * 1000;   // el servidor da 30 min
+function dmOkAcct(a) { return /^\d{1,20}$/.test(String(a)); }
+function dmBk(a) { const b = _dm.backups[a]; return (b && Date.now() - b.at < DM_BACKUP_TTL) ? b : null; }
+async function dmReq(path, opt) {
+  tlWake.start(1800);
+  try {
+    const r = await fetch(cloudBase() + path, opt);
+    let j = null; const ct = r.headers.get('content-type') || '';
+    if(ct.includes('json') && !path.startsWith('/admin/deals/backup/')) { try { j = await r.json(); } catch(_){} }
+    return { r, j };
+  } finally { tlWake.stop(); }
+}
+function dmErr(r, j, fallback) {
+  if(r.status === 401 && j && /sesi/i.test(j.error || '')) return 'Esta acción requiere iniciar sesión con usuario y contraseña (no con la llave maestra). Cierra sesión y entra de nuevo.';
+  return (j && j.error) || fallback || ('Error ' + r.status);
+}
+function dmDate(s) { const d = new Date((+s || 0) * 1000); return (+s > 0 && !isNaN(d)) ? d.toLocaleDateString() : '—'; }
+async function dmOpen() {
+  acSetTitle('lock', 'Gestionar deals');
+  const body = document.getElementById('acctBody');
+  body.innerHTML = '<p class="ac-lead">Cargando cuentas…</p>';
+  try {
+    const { r, j } = await dmReq('/admin/deals/accounts', { headers: { 'x-token': serverToken } });
+    if(!r.ok || !j) throw new Error(dmErr(r, j, 'No se pudo cargar el listado.'));
+    dmRender(j.accounts || []);
+  } catch(e) {
+    body.innerHTML = '<div id="acMsg" class="ac-msg" role="status"></div><button class="btn ac-ghost" onclick="closeAccount()">Cerrar</button>';
+    acMsg(e.message, true);
+  }
+}
+function dmRender(list) {
+  const body = document.getElementById('acctBody');
+  const cards = list.filter(a => dmOkAcct(a.acct)).map(a => {
+    const bk = dmBk(a.acct);
+    const sub = [a.broker, a.currency].filter(Boolean).map(tlEsc).join(' · ');
+    return `<div class="dm-card"><div class="dm-top"><span class="dm-n">Cuenta #${tlEsc(a.acct)}${a.active ? '<span class="dm-tag on">ACTIVA</span>' : ''}${a.legacy_assumed ? '<span class="dm-tag warn">HEREDADA</span>' : ''}${a.busy ? '<span class="dm-tag warn">OCUPADA</span>' : ''}</span><span class="dm-sub">${tlEsc(a.deals)} deals</span></div>
+      <div class="dm-sub">${sub ? sub + ' · ' : ''}${tlEsc(dmDate(a.first_deal_time))} → ${tlEsc(dmDate(a.last_deal_time))}</div>
+      <div class="dm-act">
+        <button class="btn ac-ghost" onclick="dmBackup('${a.acct}')">${bk ? 'Backup listo ✓' : 'Descargar backup'}</button>
+        <button class="btn dm-danger" ${(a.active || a.busy || !bk) ? 'disabled' : ''} onclick="dmConfirm('${a.acct}',${+a.deals || 0})">Eliminar…</button>
+      </div>${a.active ? '<div class="dm-sub">La cuenta activa no se puede eliminar: cambia primero a otra cuenta en MT5.</div>' : (!bk ? '<div class="dm-sub">Descarga el backup para habilitar la eliminación.</div>' : '')}</div>`;
+  }).join('');
+  body.innerHTML = `<p class="ac-lead">Elimina el historial de deals guardado en el servidor para una cuenta. Siempre se exige un backup descargado y tu contraseña.</p>
+    <div class="dm-list">${cards || '<p class="ac-lead">No hay cuentas con deals guardados.</p>'}</div>
+    <div id="acMsg" class="ac-msg" role="status"></div>
+    <button class="btn ac-ghost" onclick="closeAccount()">Cerrar</button>`;
+}
+async function dmBackup(acct) {
+  if(!dmOkAcct(acct)) return;
+  acMsg('Generando backup…', false);
+  try {
+    const { r, j } = await dmReq('/admin/deals/backup/' + acct, { headers: { 'x-token': serverToken } });
+    if(!r.ok) { let jj = j; if(!jj) { try { jj = await r.json(); } catch(_){} } throw new Error(dmErr(r, jj, 'No se pudo generar el backup.')); }
+    const id = r.headers.get('X-Backup-Id'), n = +r.headers.get('X-Backup-Count'), sha = r.headers.get('X-Backup-Sha256');
+    const txt = await r.text();
+    let o; try { o = JSON.parse(txt); } catch(_) { throw new Error('El backup recibido no es válido. No se habilitó la eliminación.'); }
+    if(!id || !Array.isArray(o.deals) || o.deals.length !== n || o.deals_count !== n || o.account !== acct) throw new Error('El backup no coincide con lo esperado (conteo/cuenta). No se habilitó la eliminación.');
+    try {
+      if(window.crypto && crypto.subtle && sha) {
+        const i = txt.indexOf(',"deals":'), part = txt.slice(i + 9, txt.length - 1);
+        const h = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(part)))).map(b => b.toString(16).padStart(2, '0')).join('');
+        if(h !== sha || o.sha256 !== sha) throw new Error('sha');
+      }
+    } catch(e) { throw new Error('La verificación SHA-256 del backup falló. No se habilitó la eliminación.'); }
+    const m = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '');
+    const name = (m && /^[\w.-]+$/.test(m[1])) ? m[1] : 'TradeLens_Backup_Deals_' + acct + '.json';
+    const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    _dm.backups[acct] = { id, n, at: Date.now() };
+    await dmOpen();
+    acMsg('Backup descargado y verificado (' + n + ' deals). Guárdalo en un lugar seguro.', false);
+  } catch(e) { acMsg(e.message, true); }
+}
+function dmConfirm(acct, n) {
+  if(!dmOkAcct(acct) || !dmBk(acct)) { dmOpen(); return; }
+  acSetTitle('lock', 'Eliminar deals');
+  document.getElementById('acctBody').innerHTML = `
+    <div class="dm-warn">Se eliminarán <b>${tlEsc(n)} deals</b> de la cuenta <b>#${tlEsc(acct)}</b> del servidor. No se puede deshacer salvo restaurando el backup que descargaste. No se tocan el Journal, las anotaciones, las imágenes ni los ciclos SWING.</div>
+    <p class="dm-step">Si esta cuenta vuelve a sincronizar desde MT5, la EA reenviará su historial.</p>
+    ${acField('dmConf', 'Escribe el número de cuenta', 'user', 'type="text" inputmode="numeric" autocomplete="off" placeholder="' + tlEsc(acct) + '"', 'confirmación')}
+    ${acField('dmPw', 'Contraseña actual', 'lock', 'type="password" autocomplete="current-password" onkeydown="if(event.key===\'Enter\')dmDelete(\'' + acct + '\')"', 'obligatoria')}
+    <div id="acMsg" class="ac-msg" role="status"></div>
+    <button class="btn dm-danger solid" id="dmGo" onclick="dmDelete('${acct}')">Confirmar eliminación</button>
+    <button class="btn ac-ghost" onclick="dmOpen()">Cancelar</button>`;
+}
+async function dmDelete(acct) {
+  if(!dmOkAcct(acct)) return;
+  const btn = document.getElementById('dmGo'); if(btn && btn.disabled) return;
+  const conf = document.getElementById('dmConf').value.trim(), pw = document.getElementById('dmPw').value, bk = dmBk(acct);
+  if(!bk) { acMsg('El backup venció. Genera uno nuevo.', true); return; }
+  if(conf !== acct) { acMsg('El número de cuenta escrito no coincide.', true); return; }
+  if(!pw) { acMsg('Escribe tu contraseña actual.', true); return; }
+  if(btn) btn.disabled = true;
+  acMsg('Eliminando…', false);
+  try {
+    const { r, j } = await dmReq('/admin/deals/delete/' + acct, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-token': serverToken }, body: JSON.stringify({ password: pw, backup_id: bk.id }) });
+    document.getElementById('dmPw').value = '';
+    if(r.ok && j && j.ok) {
+      delete _dm.backups[acct];
+      await dmOpen();
+      acMsg('Cuenta #' + acct + ': ' + j.deleted + ' deals eliminados y verificados.', false);
+      return;
+    }
+    if(j && j.code === 'cleanup_partial') {
+      delete _dm.backups[acct];
+      acMsg('Los deals se eliminaron, pero la limpieza de datos derivados quedó incompleta (' + (j.pending || []).join(', ') + '). Avisa para revisarlo antes de volver a sincronizar esa cuenta.', true);
+      if(btn) btn.disabled = false; return;
+    }
+    if(j && (j.code === 'backup_required' || j.code === 'backup_stale')) delete _dm.backups[acct];
+    acMsg(dmErr(r, j, 'No se pudo eliminar. No se borró nada.'), true);
+    if(btn) btn.disabled = false;
+  } catch(e) { acMsg('No se pudo contactar con el servidor. Comprueba el estado de la cuenta antes de repetir.', true); if(btn) btn.disabled = false; }
 }
 
 // ── ESTADO DE LA EA (según el último dato recibido en la nube) ─────────────────
@@ -8996,6 +9134,7 @@ function menuAction(what) {
   closeMenu();
   if(what === 'account') openAccount();
   else if(what === 'push' && typeof openPush==='function') openPush();
+  else if(what === 'deals') { openAccount(); if(serverToken && serverToken.startsWith('s1.')) dmOpen(); }   // sin sesión de usuario, openAccount() muestra el inicio de sesión
   else if(what === 'theme') toggleTheme();
   else if(what === 'logout') clearSession();
 }
