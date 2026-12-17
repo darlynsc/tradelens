@@ -1577,6 +1577,8 @@ select:focus{border-color:rgba(var(--c-rgb),.7) !important;box-shadow:0 0 0 3px 
 .cal-grid .cal-day.empty .cal-num{opacity:.28;}
 .cal-grid .cal-day .cal-pnl,.cal-grid .cal-day .cal-mini .mi-r{font-family:var(--font-head);font-variant-numeric:tabular-nums;}
 .cal-grid .cal-day .cal-num{font-family:var(--font-head);letter-spacing:.4px;opacity:.6;}
+/* HOY: el número va dentro de una bolita (estilo bola de billar) del azul del marco de hoy, con el número en blanco */
+.cal-grid .cal-day .cal-num.cal-num-today{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:1.7em;height:1.7em;margin:-.3em 0;border-radius:50%;background:var(--cyan);color:#fff !important;opacity:1 !important;text-shadow:0 0 2px rgba(0,0,0,.45);}
 .cal-grid .cal-day .cal-mini:hover{filter:none;}
 /* DISEÑO 4 · «Barra inferior» con barra de datos reales:
    · día ganador  → % del MEJOR día del mes (si aparece un día mayor, todo se recalcula)
@@ -6833,7 +6835,7 @@ function _renderCalendarForMonth(sessions, year, month) {
       const hl = inHl ? 'sw-hl' + ((col>colMin && k > sw.startDay) ? '' : ' sw-hl-l') + ((col<colMax && k < today) ? '' : ' sw-hl-r') : '';
       cal.innerHTML += `<div data-cyc="${sw.id}" class="cal-day cal-swc ${jl?'sw-wjl':''} ${noteCls?'sw-note':''}" onclick="openSwingJournal('${sw.id}')" title="${sw.id}: ${fmt$(net)} realizado · ${sw.counts.total} posiciones · ${sw.startDay} → ${act?'en curso':sw.endDay} — Click para el journal SWING">
         <div class="cal-day swing sw-bg ${swCls} ${jl?'sw-jl':''} ${jr?'sw-jr':''} ${swCont?'sw-ct':''} ${act?'sw-active':''} ${noteCls} ${hl}" style="--w:${swFill}%"></div>
-        <div class="sw-body ${swCls}"><div class="cal-num"${numCol?` style="color:${numCol}"`:''}>${d.getDate()}</div>${inner}${chips}</div>${miniHtml}</div>`;
+        <div class="sw-body ${swCls}"><div class="cal-num${k === today ? ' cal-num-today' : ''}"${numCol?` style="color:${numCol}"`:''}>${d.getDate()}</div>${inner}${chips}</div>${miniHtml}</div>`;
       continue;
     }
     const cls = pnl === undefined ? (isWeekend ? 'empty' : 'be') : dayClass(pnl)==='win' ? 'win' : dayClass(pnl)==='loss' ? 'loss' : 'neu';
@@ -6851,7 +6853,7 @@ function _renderCalendarForMonth(sessions, year, month) {
       ? `onclick="openJournal('${k}', _intraDays.find(s=>s.date==='${k}'))" style="cursor:pointer;--w:${Math.round(barFrac(pnl)*100)}%"`
       : '';
     cal.innerHTML += `<div class="cal-day ${cls} ${heat} ${hasNote} ${isToday}" ${clickable} title="${k}: ${pnl!==undefined?fmt$(pnl)+' neto del día · '+cnt+' posiciones — Click para journal':'Sin operaciones'}">
-      <div class="cal-num">${d.getDate()}</div>${inner}</div>`;
+      <div class="cal-num${k === today ? ' cal-num-today' : ''}">${d.getDate()}</div>${inner}</div>`;
   }
   fitCalendarAmounts();
   calScrollInit(calMobile ? (hasSun?1:0) : 0, calMobile ? (hasSat?1:0) : 0, calMobile);
